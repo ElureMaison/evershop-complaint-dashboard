@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3PL Inventory Planner &mdash; Brightwater Home Co. (Demo)</title>
+<meta name="description" content="Interactive demo of a 3PL inventory planner: product master, 3PL + FBA stock, daily sales, demand forecasting, reorder points, purchase orders, supplier payments, Pareto and root-cause analysis. Sample data only.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%A6%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f4f6f9; --panel:#fff; --ink:#0f1b2d; --soft:#64748b; --faint:#94a3b8; --line:#e4e8ee;
+  --navy:#132a46; --navy2:#1c3a5e; --accent:#0e9f87; --accent-soft:#e6f6f3; --blue:#2f6fde;
+  --ok:#0e9f6e; --warn:#c77d06; --bad:#d6403a; --violet:#6e56cf; --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.banner{background:var(--navy);color:#cfe3f7;text-align:center;font-size:12px;font-weight:500;padding:7px 16px;letter-spacing:.01em}
+.banner b{color:#fff}
+.shell{display:grid;grid-template-columns:228px 1fr;min-height:calc(100vh - 33px)}
+@media(max-width:980px){.shell{grid-template-columns:1fr}.side{position:static!important;height:auto!important}}
+/* sidebar */
+.side{background:#0f2238;color:#c3d1e2;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.logo{display:flex;align-items:center;gap:10px;padding:2px 8px 18px}
+.logo .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#14b8a6,#2f6fde);display:grid;place-items:center;color:#fff;font-weight:700}
+.logo .t1{color:#fff;font-weight:700;font-size:14px;line-height:1.2}
+.logo .t2{font:500 10.5px 'IBM Plex Mono',monospace;color:#7f95ae}
+.nav-h{font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:#5f7690;padding:14px 10px 6px;text-transform:uppercase}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:#c3d1e2;text-decoration:none;font-size:13.5px;font-weight:500;cursor:pointer}
+.nav a:hover{background:#17304d;color:#fff}
+.nav a.on{background:#1b3a5e;color:#fff;box-shadow:inset 3px 0 0 #14b8a6}
+.nav svg{width:16px;height:16px;flex:none;opacity:.85}
+.nav .badge{margin-left:auto;font:600 10.5px 'IBM Plex Mono',monospace;background:#d6403a;color:#fff;border-radius:10px;padding:1px 7px}
+.nav .badge.amber{background:#c77d06}
+.side .foot{margin-top:22px;padding:12px 10px;font-size:11.5px;color:#7f95ae;border-top:1px solid #1c3450}
+/* main */
+main{min-width:0}
+.top{background:var(--panel);border-bottom:1px solid var(--line);padding:14px 26px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.top h1{margin:0;font-size:19px;letter-spacing:-.01em}
+.top .sub{font-size:12.5px;color:var(--soft)}
+.tbtns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer}
+.btn{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:600;color:#334155;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover{background:#0b8a75;color:#fff}
+.btn.sm{padding:4px 9px;font-size:11.5px}
+.btn.dk{background:var(--navy);border-color:var(--navy);color:#fff}
+.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 26px;background:#fbfcfd;border-bottom:1px solid var(--line)}
+.filters label{font:600 10.5px 'IBM Plex Mono',monospace;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+select,input[type=text],input[type=number],input[type=date],textarea{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:#fff;color:var(--ink)}
+select:focus,input:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{border:0;background:#fff;padding:6px 10px;font-size:12px;font-weight:600;color:var(--soft);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--navy);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fchip{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:#0b6f5f;border:1px solid #bfe8df;border-radius:20px;padding:3px 6px 3px 10px;font-size:12px;font-weight:600}
+.fchip button{border:0;background:#0e9f87;color:#fff;width:17px;height:17px;border-radius:50%;font-size:11px;line-height:1;padding:0}
+.content{padding:20px 26px 60px;max-width:1560px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g32{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.g23{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+@media(max-width:1180px){.g2,.g3,.g32,.g23{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-width:0}
+.card h3{margin:0;font-size:14px;font-weight:650;display:flex;align-items:center;gap:8px}
+.card .hint{font-size:12px;color:var(--soft);margin:2px 0 12px}
+.card .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px}
+.cw{position:relative;height:260px}.cw.tall{height:320px}.cw.short{height:210px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:13px 15px 10px;cursor:default;position:relative;overflow:hidden}
+.kpi.click{cursor:pointer}.kpi.click:hover{border-color:var(--accent)}
+.kpi .k{font:600 10.5px 'IBM Plex Mono',monospace;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.kpi .v{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-top:3px}
+.kpi .s{font-size:11.5px;color:var(--soft)}
+.kpi .spark{position:absolute;right:10px;bottom:8px;width:70px;height:26px}
+.kpi.bad .v{color:var(--bad)}.kpi.warn .v{color:var(--warn)}.kpi.good .v{color:var(--ok)}
+.up{color:var(--ok)}.down{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font:600 10.5px 'IBM Plex Mono',monospace;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);background:#fafbfc;position:sticky;top:0;white-space:nowrap;z-index:1}
+th.n,td.n{text-align:right}
+th.calc{color:#7c8db5}
+td{padding:9px 9px;border-bottom:1px solid #eef1f5;vertical-align:middle;white-space:nowrap}
+tr:hover td{background:#fafcff}
+tr.sel td{background:#eefaf7}
+.tw{overflow:auto;max-height:620px;border:1px solid var(--line);border-radius:10px}
+.mono{font-family:'IBM Plex Mono',monospace;font-size:12.5px}
+.link{color:var(--blue);cursor:pointer;font-weight:600}
+.link:hover{text-decoration:underline}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.p-risk{background:#fdecea;color:var(--bad)}.p-reorder{background:#fff3e0;color:#b45309}.p-watch{background:#fef9e7;color:#a16207}
+.p-ok{background:#e8f7f0;color:var(--ok)}.p-over{background:#efeafd;color:var(--violet)}.p-info{background:#eaf1fd;color:var(--blue)}.p-grey{background:#f1f5f9;color:#64748b}
+.cell-in{width:86px;text-align:right;padding:4px 7px;font-family:'IBM Plex Mono',monospace;font-size:12.5px}
+.note-in{width:220px;padding:4px 7px;font-size:12.5px}
+.bar-in{height:6px;background:#eef1f5;border-radius:4px;overflow:hidden;min-width:70px}
+.bar-in i{display:block;height:100%;border-radius:4px}
+.empty{padding:40px;text-align:center;color:var(--soft)}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.toolbar .sp{flex:1}
+.callout{border-left:3px solid var(--accent);background:#f3fbf9;padding:10px 14px;border-radius:0 8px 8px 0;font-size:13px;margin-bottom:14px}
+.callout.warn{border-color:var(--warn);background:#fffaf0}
+.callout.bad{border-color:var(--bad);background:#fff5f4}
+.actions li{margin:0 0 8px;list-style:none;display:flex;gap:10px;align-items:flex-start;font-size:13px}
+.actions{padding:0;margin:0}
+.actions .dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none}
+.actions .grow{flex:1}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;font-size:12.5px;color:var(--soft)}
+/* gantt */
+.gantt{position:relative;font-size:12px}
+.grow-r{display:grid;grid-template-columns:150px 1fr;align-items:center;height:30px;border-bottom:1px solid #f0f2f6}
+.grow-r .lab{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#334155;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.track{position:relative;height:100%}
+.seg-b{position:absolute;top:8px;height:14px;border-radius:3px}
+.seg-b.prod{background:#9fb4cf}.seg-b.ship{background:#0e9f87}.seg-b.late{background:repeating-linear-gradient(45deg,#d6403a,#d6403a 4px,#ee8a86 4px,#ee8a86 8px)}
+.seg-b.done{opacity:.4}
+.today{position:absolute;top:0;bottom:0;width:2px;background:#d6403a;z-index:2}
+.today span{position:absolute;top:-17px;left:-16px;font:600 10px 'IBM Plex Mono',monospace;color:var(--bad)}
+.gaxis{display:grid;grid-template-columns:150px 1fr;height:22px}
+.gaxis .ticks{position:relative}
+.gaxis .ticks span{position:absolute;font:500 10px 'IBM Plex Mono',monospace;color:var(--faint);transform:translateX(-50%)}
+.legend{display:flex;gap:14px;font-size:11.5px;color:var(--soft);flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:5px;vertical-align:middle}
+/* fishbone */
+.fish{display:grid;grid-template-columns:1fr 1fr 1fr 170px;grid-template-rows:auto 34px auto;gap:0 14px;align-items:stretch}
+.bone{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12.5px}
+.bone h4{margin:0 0 6px;font:600 10.5px 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--navy2)}
+.bone ul{margin:0;padding-left:16px}.bone li{margin-bottom:3px}
+.spine{grid-column:1/4;align-self:center;height:3px;background:var(--navy);position:relative}
+.spine::after{content:"";position:absolute;right:-2px;top:-6px;border-left:12px solid var(--navy);border-top:7px solid transparent;border-bottom:7px solid transparent}
+.head{grid-row:1/4;grid-column:4;background:var(--navy);color:#fff;border-radius:12px;padding:14px;display:flex;flex-direction:column;justify-content:center;font-size:13px;font-weight:600}
+.head small{display:block;font-weight:400;color:#b9cbe0;margin-top:6px;font-size:11.5px}
+@media(max-width:900px){.fish{grid-template-columns:1fr}.spine,.head{grid-column:auto;grid-row:auto}}
+.why{counter-reset:w;margin:0;padding:0}
+.why li{list-style:none;position:relative;padding:7px 0 7px 38px;border-bottom:1px dashed #e5e9f0;font-size:13px}
+.why li::before{counter-increment:w;content:"Why " counter(w);position:absolute;left:0;top:8px;font:600 10px 'IBM Plex Mono',monospace;color:var(--accent)}
+.why li.root{font-weight:600;color:var(--bad)}
+.why li.root::before{content:"Root";color:var(--bad)}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 13px;font-size:12.5px;font-weight:600;color:var(--soft)}
+.tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.abc{font:700 11px 'IBM Plex Mono',monospace;padding:2px 7px;border-radius:5px}
+.abc.A{background:#132a46;color:#fff}.abc.B{background:#9fb4cf;color:#132a46}.abc.C{background:#eef1f5;color:#64748b}
+/* drawer + modal */
+.scrim{position:fixed;inset:0;background:rgba(15,27,45,.38);z-index:50;display:none}
+.scrim.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,96vw);background:#fff;z-index:60;transform:translateX(102%);transition:transform .22s ease;box-shadow:-12px 0 40px rgba(15,27,45,.18);display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.dhead{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.dhead h2{margin:0;font-size:18px}
+.dbody{padding:18px 22px;overflow:auto;flex:1}
+.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.mini div{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.mini b{display:block;font-size:17px}
+.mini span{font:600 10px 'IBM Plex Mono',monospace;color:var(--faint);text-transform:uppercase}
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.98);width:min(560px,94vw);background:#fff;border-radius:14px;z-index:70;display:none;box-shadow:0 30px 80px rgba(15,27,45,.3)}
+.modal.on{display:block}
+.modal .mh{padding:16px 20px;border-bottom:1px solid var(--line);font-weight:700}
+.modal .mb{padding:16px 20px;display:grid;grid-template-columns:1fr 1fr;gap:12px;max-height:65vh;overflow:auto}
+.modal .mb .full{grid-column:1/-1}
+.modal label{display:block;font:600 10.5px 'IBM Plex Mono',monospace;color:var(--soft);text-transform:uppercase;margin-bottom:4px}
+.modal input,.modal select,.modal textarea{width:100%}
+.modal .mf{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;align-items:center}
+.modal .mf .msg{margin-right:auto;font-size:12px;color:var(--warn)}
+.calcbox{grid-column:1/-1;background:#f3fbf9;border:1px solid #cdeee6;border-radius:10px;padding:10px 12px;font-size:12.5px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;z-index:90;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1}
+.settings{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+.settings div label{display:block;font:600 10px 'IBM Plex Mono',monospace;color:var(--faint);text-transform:uppercase;margin-bottom:3px}
+.settings input{width:78px}
+.muted{color:var(--soft)}
+.small{font-size:12px}
+</style>
+</head>
+<body>
+<div class="banner"><b>Demo with invented data.</b> Brightwater Home Co., its products, suppliers and every figure are fictional. Edits stay in your browser; <u>Reset demo</u> restores the sample.</div>
+<div class="shell">
+  <aside class="side">
+    <div class="logo"><div class="mark">B</div><div><div class="t1">Brightwater Home Co.</div><div class="t2">3PL Inventory Planner</div></div></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="foot">Stock at <b style="color:#c3d1e2">Keystone 3PL</b> (fictional) and Amazon FBA. Sales from Shopify + Amazon. Dates roll forward so the data is always current.</div>
+  </aside>
+  <main>
+    <div class="top">
+      <div><h1 id="ptitle">Overview</h1><div class="sub" id="psub"></div></div>
+      <div class="tbtns">
+        <button class="btn" id="bSettings">Planning settings</button>
+        <button class="btn" id="bExport">Export CSV</button>
+        <button class="btn" id="bReset">Reset demo</button>
+        <button class="btn pri" id="bNewPO">+ New PO</button>
+      </div>
+    </div>
+    <div class="filters" id="filters"></div>
+    <div class="content" id="view"></div>
+  </main>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer"><div class="dhead"><div><h2 id="dTitle"></h2><div class="sub muted" id="dSub"></div></div><div style="display:flex;gap:8px"><button class="btn sm" id="dFilter">Filter everything to this SKU</button><button class="btn sm" id="dClose">Close</button></div></div><div class="dbody" id="dBody"></div></div>
+<div class="modal" id="modal"><div class="mh" id="mTitle"></div><div class="mb" id="mBody"></div><div class="mf"><span class="msg" id="mMsg"></span><button class="btn" id="mCancel">Cancel</button><button class="btn pri" id="mSave">Save</button></div></div>
+<div class="toast" id="toast"></div>
+<script src="data.js"></script>
+<script>
+"use strict";
+/* ---------- dates ---------- */
+const DAY = 864e5;
+const now = new Date();
+const TODAY = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / DAY);
+const iso = n => new Date(n * DAY).toISOString().slice(0, 10);
+const dn = s => Math.floor(Date.parse(s + "T00:00:00Z") / DAY);
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fd = n => { const d = new Date(n * DAY); return d.getUTCDate() + " " + MON[d.getUTCMonth()]; };
+const fdy = n => fd(n) + " " + new Date(n * DAY).getUTCFullYear();
+const dow = n => (n + 4) % 7; // 0 = Sunday
+
+/* ---------- formatting ---------- */
+const N = (v, d = 0) => (v == null || isNaN(v)) ? "—" : Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const $ = (v, d = 0) => (v == null || isNaN(v)) ? "—" : (v < 0 ? "-$" : "$") + N(Math.abs(v), d);
+const $k = v => Math.abs(v) >= 1e6 ? "$" + N(v / 1e6, 2) + "M" : Math.abs(v) >= 1e4 ? "$" + N(v / 1e3, 1) + "k" : $(v);
+const pct = (v, d = 1) => (v == null || isNaN(v) || !isFinite(v)) ? "—" : N(v * 100, d) + "%";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const el = id => document.getElementById(id);
+
+/* ---------- state ---------- */
+const KEY = "inventory-demo-v1";
+function fresh() {
+  const S = JSON.parse(JSON.stringify(window.SAMPLE));
+  S.inventory.forEach(r => { r.updated = iso(TODAY + r.updated); });
+  S.sales.forEach(r => { r.date = iso(TODAY + r.d); delete r.d; });
+  S.returns.forEach(r => { r.date = iso(TODAY + r.d); delete r.d; });
+  S.ops.forEach(r => { r.date = iso(TODAY + r.d); delete r.d; });
+  S.pos.forEach(p => { p.orderDate = iso(TODAY + p.orderD); delete p.orderD; });
+  S.settings.model = "trend";
+  S.seededOn = iso(TODAY);
+  return S;
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+if (!S || !S.products) S = fresh();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+/* ---------- filters ---------- */
+const F = { sku: null, supplier: null, market: null, channel: "All", range: 30, status: null };
+const FLABEL = { sku: "SKU", supplier: "Supplier", market: "Marketplace", status: "Status" };
+function setF(k, v) { F[k] = (F[k] === v ? null : v); renderAll(); }
+
+/* ---------- model ---------- */
+const H = 45; // history window used by the forecast
+const STATUS = {
+  risk: { t: "Stockout risk", c: "p-risk", col: "#d6403a" },
+  reorder: { t: "Reorder now", c: "p-reorder", col: "#e08a12" },
+  watch: { t: "Watch", c: "p-watch", col: "#e3c008" },
+  ok: { t: "OK", c: "p-ok", col: "#0e9f6e" },
+  over: { t: "Overstock", c: "p-over", col: "#6e56cf" },
+};
+const netOf = (r, ch) => (ch === "Shopify" ? r.shop : ch === "Amazon" ? r.amz : r.shop + r.amz) - (ch === "All" ? r.ret : Math.round(r.ret * (ch === "Shopify" ? r.shop : r.amz) / Math.max(1, r.shop + r.amz)));
+
+function fitModel(arr, model) {
+  // arr: daily values, index 0 = TODAY-H. Returns forecast fn(k) for day TODAY+k-1 (k>=1) and residual sd.
+  const n = arr.length;
+  const mean = arr.reduce((a, b) => a + b, 0) / n || 0;
+  const win = S.settings.avgWindow;
+  const avg = arr.slice(-win).reduce((a, b) => a + b, 0) / win || 0;
+  if (model === "avg") {
+    const sd = Math.sqrt(arr.slice(-win).reduce((a, b) => a + (b - avg) ** 2, 0) / win);
+    return { f: () => avg, sd, avg, slope: 0, wf: [1,1,1,1,1,1,1] };
+  }
+  let sx = 0, sy = 0, sxy = 0, sxx = 0;
+  arr.forEach((y, x) => { sx += x; sy += y; sxy += x * y; sxx += x * x; });
+  const b = (n * sxy - sx * sy) / (n * sxx - sx * sx || 1);
+  const a = (sy - b * sx) / n;
+  const wsum = [0,0,0,0,0,0,0], wcnt = [0,0,0,0,0,0,0];
+  arr.forEach((y, x) => { const fit = a + b * x; if (fit > 0) { const w = dow(TODAY - H + x); wsum[w] += y / fit; wcnt[w]++; } });
+  let wf = wsum.map((s, i) => wcnt[i] ? s / wcnt[i] : 1);
+  const wm = wf.reduce((p, c) => p + c, 0) / 7 || 1; wf = wf.map(v => v / wm);
+  let ss = 0;
+  arr.forEach((y, x) => { ss += (y - (a + b * x) * wf[dow(TODAY - H + x)]) ** 2; });
+  const sd = Math.sqrt(ss / Math.max(1, n - 2));
+  const base = a + b * (n - 1);
+  const f = k => Math.max(0, (base + b * k * 0.5) * wf[dow(TODAY + k - 1)]); // trend damped by half
+  return { f, sd, avg, slope: b, wf, mean };
+}
+
+let D; // derived data, rebuilt by compute()
+function compute() {
+  const st = S.settings;
+  const P = {}; S.products.forEach(p => P[p.sku] = p);
+  const M = {}; S.methods.forEach(m => M[m.name] = m);
+  // fastest method that can carry a bulk restock (anything under 10 days is samples-only courier)
+  const fastest = Math.min(...S.methods.filter(m => m.min >= 10).map(m => m.max).concat([999]));
+  // purchase orders
+  const pos = S.pos.map(p => {
+    const pr = P[p.sku] || {};
+    const m = M[p.method] || { max: 0 };
+    const od = dn(p.orderDate), pd = pr.prodDays || 0;
+    const ship = od + pd, eta = ship + m.max, reta = eta + (p.delay || 0);
+    let status = p.received ? "Received" : TODAY < ship ? "In production" : TODAY > reta ? "Arrival overdue" : "In transit";
+    return { ...p, name: pr.name, supplier: pr.supplier, cost: pr.cost, amount: p.qty * (pr.cost || 0), od, pd, shipDays: m.max, ship, eta, reta, status };
+  });
+  const inbound = {}, inboundArr = {};
+  pos.filter(p => !p.received).forEach(p => {
+    inbound[p.sku] = (inbound[p.sku] || 0) + p.qty;
+    (inboundArr[p.sku] = inboundArr[p.sku] || []).push({ day: Math.max(TODAY + 1, p.reta), qty: p.qty, po: p.po });
+  });
+  // payments
+  const paidSet = new Set(S.paid);
+  const pays = [];
+  pos.forEach(p => {
+    const terms = (P[p.sku] || {}).terms;
+    const parts = terms === "100% Advance" ? [["full", "Full payment", 1, p.od]]
+      : terms === "Net 30" ? [["net", "Net 30 after arrival", 1, p.reta + 30]]
+      : [["dep", "50% deposit", .5, p.od], ["bal", "50% balance before shipping", .5, p.ship]];
+    parts.forEach(([k, label, share, due]) => {
+      const id = p.po + ":" + k, paid = paidSet.has(id), left = due - TODAY;
+      pays.push({ id, po: p.po, sku: p.sku, supplier: p.supplier, terms, label, amount: p.amount * share, due, left, paid,
+        status: paid ? "Paid" : left < 0 ? "Overdue" : left <= 7 ? "Due this week" : "Upcoming" });
+    });
+  });
+  // daily series per SKU (all channels, all markets) for the forecast
+  const ser = {};
+  S.products.forEach(p => ser[p.sku] = new Array(H).fill(0));
+  S.sales.forEach(r => { const i = dn(r.date) - (TODAY - H); if (i >= 0 && i < H && ser[r.sku]) ser[r.sku][i] += r.shop + r.amz - r.ret; });
+  const inv = {}; S.inventory.forEach(r => inv[r.sku] = r);
+  // analytics per SKU
+  const rows = S.products.map(p => {
+    const iv = inv[p.sku] || { tpl: 0, fba: 0, notes: "", updated: iso(TODAY) };
+    const md = fitModel(ser[p.sku], st.model);
+    const fc = []; for (let k = 1; k <= 120; k++) fc.push(md.f(k));
+    const avg = md.avg;
+    const onHand = iv.tpl + iv.fba, inb = inbound[p.sku] || 0, total = onHand + inb;
+    const s30 = ser[p.sku].slice(-30).reduce((a, b) => a + b, 0);
+    const prev30 = ser[p.sku].slice(-45, -30).reduce((a, b) => a + b, 0) * 2;
+    const f30 = fc.slice(0, 30).reduce((a, b) => a + b, 0), f60 = fc.slice(0, 60).reduce((a, b) => a + b, 0), f90 = fc.slice(0, 90).reduce((a, b) => a + b, 0);
+    const buffer = avg * st.bufferDays, rop = avg * st.reorderDays + buffer;
+    const rq = Math.max(Math.ceil(f90 - total), p.moq);
+    // projected stock with inbound arrivals
+    const arr = (inboundArr[p.sku] || []).slice().sort((a, b) => a.day - b.day);
+    let s = onHand, so = null; const proj = [];
+    for (let k = 1; k <= 120; k++) {
+      arr.forEach(a => { if (a.day === TODAY + k) s += a.qty; });
+      s -= fc[k - 1]; proj.push(s);
+      if (so == null && s <= 0) so = TODAY + k;
+    }
+    const cover = avg > 0 ? onHand / avg : Infinity;
+    const leadSea = p.prodDays + (M["Sea"] ? M["Sea"].max : 45);
+    const orderBy = so ? so - leadSea - p.safetyDays : null;
+    const fastestLead = p.prodDays + fastest;
+    let status = "ok";
+    if (so && so - TODAY <= fastestLead && !(arr.length && arr[0].day < so)) status = "risk";
+    else if (total < rop) status = "reorder";
+    else if (total < rop * 1.15) status = "watch";
+    else if (cover > 120) status = "over";
+    if (status === "ok" && so && so - TODAY <= fastestLead) status = "risk";
+    const pallets = Math.ceil(iv.tpl / p.perPallet);
+    return { ...p, iv, md, fc, avg, onHand, inb, total, s30, prev30, f30, f60, f90, buffer, rop, rq, proj, so, cover, orderBy,
+      leadSea, status, pallets, storage: pallets * S.palletFee, value: total * p.cost, rev30: s30 * p.price, arrivals: arr };
+  });
+  const R = {}; rows.forEach(r => R[r.sku] = r);
+  // ABC by revenue in the selected range
+  const revR = {}; S.products.forEach(p => revR[p.sku] = 0);
+  S.sales.forEach(r => { if (dn(r.date) >= TODAY - F.range && dn(r.date) < TODAY + 1 && P[r.sku]) revR[r.sku] += (r.shop + r.amz - r.ret) * P[r.sku].price; });
+  const tot = Object.values(revR).reduce((a, b) => a + b, 0) || 1;
+  let cum = 0;
+  const abc = Object.entries(revR).sort((a, b) => b[1] - a[1]).map(([sku, v]) => {
+    cum += v; const c = cum / tot;
+    return { sku, rev: v, share: v / tot, cum: c, cls: (c <= 0.8 || c - v / tot < 0.0001) ? "A" : c <= 0.95 ? "B" : "C" };
+  });
+  abc.forEach(a => R[a.sku].abc = a.cls);
+  D = { P, M, pos, pays, rows, R, abc, inbound, ser };
+}
+
+/* filter predicates */
+const skuPass = sku => {
+  const r = D.R[sku]; if (!r) return false;
+  return (!F.sku || F.sku === sku) && (!F.supplier || F.supplier === r.supplier) && (!F.status || F.status === r.status);
+};
+const salePass = r => skuPass(r.sku) && (!F.market || F.market === r.market) && dn(r.date) >= TODAY - F.range && dn(r.date) <= TODAY;
+const fRows = () => D.rows.filter(r => skuPass(r.sku));
+
+/* ---------- charts ---------- */
+Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+Chart.defaults.font.size = 11.5;
+Chart.defaults.color = "#64748b";
+Chart.defaults.plugins.legend.labels.boxWidth = 10;
+Chart.defaults.plugins.legend.labels.boxHeight = 10;
+Chart.defaults.plugins.tooltip.backgroundColor = "#0f1b2d";
+Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.tooltip.cornerRadius = 8;
+Chart.defaults.maintainAspectRatio = false;
+Chart.defaults.elements.bar.borderRadius = 4;
+const C = { navy: "#1c3a5e", teal: "#0e9f87", amber: "#e3a008", red: "#d6403a", slate: "#a9b8cc", blue: "#2f6fde", violet: "#6e56cf", sky: "#7cc4f5", green: "#0e9f6e" };
+const SUPCOL = ["#1c3a5e", "#0e9f87", "#e3a008", "#6e56cf", "#2f6fde"];
+const supColor = s => SUPCOL[S.products.map(p => p.supplier).filter((v, i, a) => a.indexOf(v) === i).indexOf(s) % 5] || C.slate;
+const charts = {};
+function chart(id, cfg) {
+  const c = el(id); if (!c) return;
+  if (charts[id]) charts[id].destroy();
+  cfg.options = cfg.options || {};
+  cfg.options.onHover = (e, els) => { e.native.target.style.cursor = (els.length && cfg.options.onClick) ? "pointer" : "default"; };
+  charts[id] = new Chart(c, cfg);
+}
+const gridY = { grid: { color: "#eef1f5" }, border: { display: false } };
+const noGridX = { grid: { display: false }, border: { color: "#e4e8ee" } };
+const clickIdx = fn => (e, els) => { if (els.length) fn(els[0].index, els[0].datasetIndex); };
+
+/* ---------- navigation ---------- */
+const ICON = {
+  overview: '<path d="M3 3h7v7H3zM14 3h7v4h-7zM14 11h7v10h-7zM3 14h7v7H3z"/>',
+  forecast: '<path d="M3 17l5-5 4 4 8-9"/><path d="M15 7h5v5"/>',
+  inventory: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+  sales: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  pos: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/>',
+  payments: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+  insights: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',
+  ops: '<path d="M1 16h14V6H1zM15 10h4l3 3v3h-7"/><circle cx="5" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
+  products: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  methods: '<path d="M2 18h20M5 18l2-7h10l2 7M9 11V7h6v4"/>',
+};
+const PAGES = [
+  ["h", "Plan"], ["overview", "Overview"], ["forecast", "Forecast & Reorder"], ["inventory", "Inventory"], ["sales", "Daily Sales"],
+  ["h", "Buy & pay"], ["pos", "Purchase Orders"], ["payments", "Payments & Due Alerts"],
+  ["h", "Improve"], ["insights", "Pareto & RCA"], ["ops", "3PL Performance"],
+  ["h", "Setup"], ["products", "Product Master"], ["methods", "Shipping Methods"],
+];
+const SUBS = {
+  overview: "Where stock, sales, inbound freight and supplier cash stand today",
+  forecast: "Sales velocity, 30/60/90-day demand, reorder point and how much to order",
+  inventory: "Stock at the 3PL warehouse and Amazon FBA, inbound from open POs, value and storage cost",
+  sales: "Daily Shopify and Amazon units by SKU and marketplace, net of returns",
+  pos: "Every purchase order from order date through production, freight and arrival",
+  payments: "Deposits, balances and Net 30 invoices generated from each PO's payment terms",
+  insights: "Where 80% of the revenue and the problems come from, and why",
+  ops: "Keystone 3PL against its service levels: on-time dispatch, pick accuracy, damage",
+  products: "SKU, supplier, lead time, MOQ, cost, payment terms, production and safety days",
+  methods: "Freight options and their lead times; drives expected arrival on every PO",
+};
+let page = (location.hash || "#overview").slice(1);
+if (!SUBS[page]) page = "overview";
+function renderNav() {
+  const risk = D.rows.filter(r => r.status === "risk" || r.status === "reorder").length;
+  const od = D.pays.filter(p => p.status === "Overdue").length;
+  el("nav").innerHTML = PAGES.map(([k, t]) => k === "h" ? `<div class="nav-h">${t}</div>` :
+    `<a data-p="${k}" class="${k === page ? "on" : ""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>${t}${k === "forecast" && risk ? `<span class="badge amber">${risk}</span>` : ""}${k === "payments" && od ? `<span class="badge">${od}</span>` : ""}</a>`).join("");
+  el("nav").querySelectorAll("a[data-p]").forEach(a => a.onclick = () => go(a.dataset.p));
+}
+function go(p) { page = p; history.replaceState(null, "", "#" + p); renderAll(); window.scrollTo(0, 0); }
+
+function renderFilters() {
+  const sups = [...new Set(S.products.map(p => p.supplier))];
+  const mk = [...new Set(S.sales.map(r => r.market))];
+  const opt = (arr, cur, all) => `<option value="">${all}</option>` + arr.map(v => `<option ${v === cur ? "selected" : ""} value="${esc(v)}">${esc(v)}</option>`).join("");
+  const active = Object.keys(FLABEL).filter(k => F[k]).map(k => `<span class="fchip">${FLABEL[k]}: ${esc(k === "status" ? STATUS[F[k]].t : k === "sku" ? F.sku + " · " + D.P[F.sku].name : F[k])}<button data-k="${k}" title="Clear">×</button></span>`).join("");
+  el("filters").innerHTML = `
+    <label>Range</label><div class="seg" id="fRange">${[7, 14, 30, 45].map(d => `<button data-v="${d}" class="${F.range === d ? "on" : ""}">${d}d</button>`).join("")}</div>
+    <label>Supplier</label><select id="fSup">${opt(sups, F.supplier, "All suppliers")}</select>
+    <label>SKU</label><select id="fSku"><option value="">All SKUs</option>${S.products.map(p => `<option ${p.sku === F.sku ? "selected" : ""} value="${p.sku}">${p.sku} · ${esc(p.name)}</option>`).join("")}</select>
+    <label>Market</label><select id="fMk">${opt(mk, F.market, "All markets")}</select>
+    <label>Channel</label><div class="seg" id="fCh">${["All", "Shopify", "Amazon"].map(c => `<button data-v="${c}" class="${F.channel === c ? "on" : ""}">${c}</button>`).join("")}</div>
+    <div class="chips">${active}${active ? `<button class="btn sm" id="fClear">Clear all</button>` : `<span class="small muted">Tip: click any bar, slice, row or SKU to filter every screen.</span>`}</div>`;
+  el("fRange").querySelectorAll("button").forEach(b => b.onclick = () => { F.range = +b.dataset.v; renderAll(); });
+  el("fCh").querySelectorAll("button").forEach(b => b.onclick = () => { F.channel = b.dataset.v; renderAll(); });
+  el("fSup").onchange = e => { F.supplier = e.target.value || null; renderAll(); };
+  el("fSku").onchange = e => { F.sku = e.target.value || null; renderAll(); };
+  el("fMk").onchange = e => { F.market = e.target.value || null; renderAll(); };
+  el("filters").querySelectorAll(".fchip button").forEach(b => b.onclick = () => { F[b.dataset.k] = null; renderAll(); });
+  if (el("fClear")) el("fClear").onclick = () => { Object.assign(F, { sku: null, supplier: null, market: null, status: null }); renderAll(); };
+}
+
+function renderAll() {
+  compute(); renderNav(); renderFilters();
+  el("ptitle").textContent = PAGES.find(p => p[0] === page)[1];
+  el("psub").textContent = SUBS[page] + " · as of " + fdy(TODAY);
+  Object.values(charts).forEach(c => c.destroy()); for (const k in charts) delete charts[k];
+  VIEWS[page]();
+  bindSkuLinks(el("view"));
+}
+const skuLink = sku => `<span class="link mono" data-sku="${sku}">${sku}</span>`;
+function bindSkuLinks(root) { root.querySelectorAll("[data-sku]").forEach(x => x.onclick = e => { e.stopPropagation(); openSku(x.dataset.sku); }); }
+const pill = s => `<span class="pill ${STATUS[s].c}">${STATUS[s].t}</span>`;
+const kpi = (k, v, s, cls = "", attrs = "") => `<div class="kpi ${cls}" ${attrs}><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+const trend = (a, b) => b ? `<span class="${a >= b ? "up" : "down"}">${a >= b ? "▲" : "▼"} ${pct(Math.abs(a / b - 1), 0)}</span>` : "";
+
+/* aggregated daily series for the filtered selection */
+function aggSeries(ch = F.channel) {
+  const arr = new Array(H).fill(0), rev = new Array(H).fill(0), shop = new Array(H).fill(0), amz = new Array(H).fill(0), ret = new Array(H).fill(0);
+  S.sales.forEach(r => {
+    if (!skuPass(r.sku) || (F.market && F.market !== r.market)) return;
+    const i = dn(r.date) - (TODAY - H); if (i < 0 || i >= H) return;
+    const n = netOf(r, ch);
+    arr[i] += n; rev[i] += n * D.P[r.sku].price; shop[i] += r.shop; amz[i] += r.amz; ret[i] += r.ret;
+  });
+  return { arr, rev, shop, amz, ret };
+}
+
+/* ================= VIEWS ================= */
+const VIEWS = {};
+
+VIEWS.overview = () => {
+  const rows = fRows();
+  const ag = aggSeries();
+  const rng = F.range;
+  const last = a => a.slice(-rng).reduce((x, y) => x + y, 0);
+  // prior period of the same length; history is ${H} days, so a longer window is scaled from what exists
+  const prev = a => { const p = a.slice(Math.max(0, a.length - 2 * rng), a.length - rng); return p.length ? p.reduce((x, y) => x + y, 0) * rng / p.length : 0; };
+  const units = last(ag.arr), revenue = last(ag.rev);
+  const gross = last(ag.shop) + last(ag.amz), rets = last(ag.ret);
+  const invVal = rows.reduce((a, r) => a + r.onHand * r.cost, 0);
+  const avgSum = rows.reduce((a, r) => a + r.avg, 0);
+  const cover = avgSum ? rows.reduce((a, r) => a + r.onHand, 0) / avgSum : 0;
+  const atRisk = rows.filter(r => r.status === "risk").length, reorder = rows.filter(r => r.status === "reorder").length;
+  const openPOs = D.pos.filter(p => !p.received && skuPass(p.sku));
+  const pays = D.pays.filter(p => skuPass(p.sku) && !p.paid);
+  const overdue = pays.filter(p => p.status === "Overdue"), due7 = pays.filter(p => p.status === "Due this week");
+  const ops = S.ops.filter(o => dn(o.date) >= TODAY - rng);
+  const onTime = ops.reduce((a, o) => a + o.onTime, 0) / Math.max(1, ops.reduce((a, o) => a + o.orders, 0));
+  const md = fitModel(ag.arr, S.settings.model);
+  const v = `
+  <div class="kpis">
+    ${kpi("Net units · " + rng + "d", N(units), trend(units, prev(ag.arr)) + (rng * 2 > H ? " vs prior period (scaled)" : " vs prior " + rng + "d"))}
+    ${kpi("Net revenue · " + rng + "d", $k(revenue), trend(revenue, prev(ag.rev)) + " at list price")}
+    ${kpi("Return rate", pct(rets / Math.max(1, gross)), N(rets) + " units returned", rets / Math.max(1, gross) > 0.035 ? "warn" : "")}
+    ${kpi("Inventory value", $k(invVal), N(rows.reduce((a, r) => a + r.onHand, 0)) + " units on hand · at cost")}
+    ${kpi("Days of cover", N(cover, 0) + " d", "on-hand stock ÷ daily sales", cover < 35 ? "warn" : "")}
+    ${kpi("SKUs to act on", atRisk + reorder, `<b class="down">${atRisk}</b> stockout risk · ${reorder} reorder`, atRisk ? "bad click" : "click", 'id="kRisk"')}
+    ${kpi("Open POs", openPOs.length, $k(openPOs.reduce((a, p) => a + p.amount, 0)) + " · " + N(openPOs.reduce((a, p) => a + p.qty, 0)) + " units inbound", "click", 'id="kPO"')}
+    ${kpi("Supplier cash due", $k(overdue.concat(due7).reduce((a, p) => a + p.amount, 0)), `<b class="down">${overdue.length}</b> overdue · ${due7.length} due in 7 days`, overdue.length ? "bad click" : "click", 'id="kPay"')}
+    ${kpi("3PL on-time dispatch", pct(onTime), "SLA " + S.sla.onTime + "%", onTime * 100 < S.sla.onTime ? "warn click" : "good click", 'id="kOps"')}
+  </div>
+  <div class="grid g32">
+    <div class="card"><div class="hd"><div><h3>Sales trend and 30-day forecast</h3><div class="hint">Net units per day, ${S.settings.model === "trend" ? "trend + weekday pattern" : "simple average"} forecast with an 80% band. Follows every filter.</div></div><span class="pill p-info">Next 30d ≈ ${N([...Array(30)].reduce((a, _, k) => a + md.f(k + 1), 0))} units</span></div><div class="cw tall"><canvas id="cTrend"></canvas></div></div>
+    <div class="card"><h3>Reorder status</h3><div class="hint">Click a slice to filter every screen to that status.</div><div class="cw tall"><canvas id="cStatus"></canvas></div></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Shopify vs Amazon</h3><div class="hint">Gross units per day by channel, last ${rng} days</div><div class="cw"><canvas id="cChan"></canvas></div></div>
+    <div class="card"><h3>Inventory value by SKU</h3><div class="hint">3PL + FBA + inbound at unit cost. Click a bar to focus that SKU.</div><div class="cw"><canvas id="cVal"></canvas></div></div>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><h3>Inbound arrivals by week</h3><div class="hint">Units on open POs by revised ETA, coloured by freight method</div><div class="cw short"><canvas id="cInb"></canvas></div></div>
+    <div class="card"><h3>Shipping method mix</h3><div class="hint">All POs. Click to open the POs on that method.</div><div class="cw short"><canvas id="cMeth"></canvas></div></div>
+    <div class="card"><h3>Payment status</h3><div class="hint">Supplier installments by status, value</div><div class="cw short"><canvas id="cPayS"></canvas></div></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Needs action today</h3><div class="hint">Generated from the forecast, POs and payments. Click a SKU for the full picture.</div><ul class="actions" id="actList"></ul></div>
+    <div class="card"><h3>Forecast: 30-day sales vs 60 and 90-day demand</h3><div class="hint">Per SKU, units. The planning horizon for each reorder.</div><div class="cw"><canvas id="cFc"></canvas></div></div>
+  </div>`;
+  el("view").innerHTML = v;
+  el("kRisk").onclick = () => go("forecast");
+  el("kPO").onclick = () => go("pos");
+  el("kPay").onclick = () => go("payments");
+  el("kOps").onclick = () => go("ops");
+  // trend chart
+  const hist = ag.arr.slice(-rng), labelsH = hist.map((_, i) => fd(TODAY - rng + i));
+  const fcN = 30, fcv = [...Array(fcN)].map((_, k) => md.f(k + 1)), z = 1.28 * md.sd;
+  const labels = labelsH.concat(fcv.map((_, k) => fd(TODAY + k)));
+  const pad = a => new Array(rng).fill(null).concat(a);
+  chart("cTrend", { type: "line", data: { labels, datasets: [
+    { label: "Actual", data: hist.concat(new Array(fcN).fill(null)), borderColor: C.navy, backgroundColor: "rgba(28,58,94,.08)", fill: true, tension: .3, pointRadius: 0, borderWidth: 2 },
+    { label: "Forecast", data: pad(fcv), borderColor: C.teal, borderDash: [5, 4], tension: .3, pointRadius: 0, borderWidth: 2 },
+    { label: "Upper 80%", data: pad(fcv.map(x => x + z)), borderColor: "transparent", pointRadius: 0, fill: false },
+    { label: "Lower 80%", data: pad(fcv.map(x => Math.max(0, x - z))), borderColor: "transparent", backgroundColor: "rgba(14,159,135,.13)", pointRadius: 0, fill: "-1" },
+  ] }, options: { interaction: { mode: "index", intersect: false }, scales: { x: { ...noGridX, ticks: { maxTicksLimit: 10 } }, y: { ...gridY, beginAtZero: true } },
+    plugins: { legend: { labels: { filter: i => !i.text.includes("80%") } }, tooltip: { callbacks: { label: c => c.raw == null ? null : c.dataset.label + ": " + N(c.raw) } } } } });
+  // status donut (respects sku/supplier but not status filter so it stays clickable)
+  const base = D.rows.filter(r => (!F.sku || F.sku === r.sku) && (!F.supplier || F.supplier === r.supplier));
+  const sk = Object.keys(STATUS);
+  chart("cStatus", { type: "doughnut", data: { labels: sk.map(k => STATUS[k].t), datasets: [{ data: sk.map(k => base.filter(r => r.status === k).length), backgroundColor: sk.map(k => F.status && F.status !== k ? STATUS[k].col + "40" : STATUS[k].col), borderWidth: 2, borderColor: "#fff" }] },
+    options: { cutout: "64%", plugins: { legend: { position: "bottom" } }, onClick: clickIdx(i => setF("status", sk[i])) } });
+  // channel
+  chart("cChan", { type: "bar", data: { labels: labelsH, datasets: [
+    { label: "Shopify", data: ag.shop.slice(-rng), backgroundColor: F.channel === "Amazon" ? C.slate + "55" : C.teal, stack: "s" },
+    { label: "Amazon", data: ag.amz.slice(-rng), backgroundColor: F.channel === "Shopify" ? C.slate + "55" : C.amber, stack: "s" },
+  ] }, options: { scales: { x: { ...noGridX, stacked: true, ticks: { maxTicksLimit: 10 } }, y: { ...gridY, stacked: true } }, interaction: { mode: "index", intersect: false },
+    onClick: clickIdx((i, ds) => { F.channel = F.channel === ["Shopify", "Amazon"][ds] ? "All" : ["Shopify", "Amazon"][ds]; renderAll(); }) } });
+  // value by sku
+  const vr = rows.slice().sort((a, b) => b.value - a.value);
+  chart("cVal", { type: "bar", data: { labels: vr.map(r => r.sku), datasets: [{ label: "Inventory value", data: vr.map(r => r.value), backgroundColor: vr.map(r => STATUS[r.status].col === "#0e9f6e" ? C.navy : STATUS[r.status].col) }] },
+    options: { plugins: { legend: { display: false }, tooltip: { callbacks: { title: c => vr[c[0].dataIndex].sku + " · " + vr[c[0].dataIndex].name, label: c => $(c.raw) + " · " + STATUS[vr[c.dataIndex].status].t } } },
+      scales: { x: noGridX, y: { ...gridY, ticks: { callback: v => $k(v) } } }, onClick: clickIdx(i => setF("sku", vr[i].sku)) } });
+  // inbound by week
+  const weeks = [...Array(10)].map((_, w) => TODAY + w * 7);
+  const meths = S.methods.map(m => m.name);
+  const mcol = [C.red, C.amber, C.navy, C.teal, C.violet];
+  chart("cInb", { type: "bar", data: { labels: weeks.map(w => "wk " + fd(w)), datasets: meths.map((m, mi) => ({ label: m, backgroundColor: mcol[mi % 5], stack: "a",
+    data: weeks.map(w => openPOs.filter(p => p.method === m && Math.max(TODAY, p.reta) >= w && Math.max(TODAY, p.reta) < w + 7).reduce((a, p) => a + p.qty, 0)) })) },
+    options: { plugins: { legend: { display: false } }, scales: { x: { ...noGridX, stacked: true, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 5 } }, y: { ...gridY, stacked: true } } } });
+  const allPO = D.pos.filter(p => skuPass(p.sku));
+  chart("cMeth", { type: "pie", data: { labels: meths, datasets: [{ data: meths.map(m => allPO.filter(p => p.method === m).length), backgroundColor: mcol, borderColor: "#fff", borderWidth: 2 }] },
+    options: { plugins: { legend: { position: "right" } }, onClick: clickIdx(i => { POF.method = meths[i]; go("pos"); }) } });
+  const ps = ["Overdue", "Due this week", "Upcoming", "Paid"], pcol = [C.red, C.amber, C.blue, C.green];
+  const allPays = D.pays.filter(p => skuPass(p.sku));
+  chart("cPayS", { type: "doughnut", data: { labels: ps, datasets: [{ data: ps.map(s => allPays.filter(p => p.status === s).reduce((a, p) => a + p.amount, 0)), backgroundColor: pcol, borderColor: "#fff", borderWidth: 2 }] },
+    options: { cutout: "60%", plugins: { legend: { position: "right" }, tooltip: { callbacks: { label: c => c.label + ": " + $(c.raw) } } }, onClick: clickIdx(i => { PAYF.status = ps[i]; go("payments"); }) } });
+  // forecast grouped
+  chart("cFc", { type: "bar", data: { labels: rows.map(r => r.sku), datasets: [
+    { label: "30-day sales", data: rows.map(r => Math.round(r.s30)), backgroundColor: C.navy },
+    { label: "60-day forecast", data: rows.map(r => Math.round(r.f60)), backgroundColor: C.slate },
+    { label: "90-day forecast", data: rows.map(r => Math.round(r.f90)), backgroundColor: C.teal },
+  ] }, options: { scales: { x: noGridX, y: gridY }, onClick: clickIdx(i => openSku(rows[i].sku)) } });
+  // actions
+  const acts = [];
+  rows.filter(r => r.status === "risk").forEach(r => acts.push([C.red, `${skuLink(r.sku)} ${esc(r.name)} runs out ${r.so ? "around <b>" + fd(r.so) + "</b>" : "soon"}. ${advise(r)}`, `<button class="btn sm pri" data-po="${r.sku}">Create PO</button>`]));
+  rows.filter(r => r.status === "reorder").forEach(r => acts.push([C.amber, `${skuLink(r.sku)} is below its reorder point (${N(r.total)} vs ${N(r.rop)}). Suggested order <b>${N(r.rq)}</b> units${r.orderBy ? ", order by " + fd(r.orderBy) + " for sea freight" : ""}.`, `<button class="btn sm" data-po="${r.sku}">Create PO</button>`]));
+  overdue.forEach(p => acts.push([C.red, `Payment overdue: <b>${p.po}</b> ${esc(p.label.toLowerCase())} to ${esc(p.supplier)}, ${$(p.amount)} (${-p.left} days late).`, `<button class="btn sm" data-goto="payments">Open</button>`]));
+  D.pos.filter(p => p.status === "Arrival overdue" && skuPass(p.sku)).forEach(p => acts.push([C.amber, `<b>${p.po}</b> (${skuLink(p.sku)}) was due ${fd(p.reta)} and has not been received. Chase the forwarder.`, `<button class="btn sm" data-goto="pos">Open</button>`]));
+  rows.filter(r => r.status === "over").forEach(r => acts.push([C.violet, `${skuLink(r.sku)} has ${N(r.cover, 0)} days of cover and ${r.pallets} pallets at the 3PL (${$(r.storage)}/mo). Hold reorders or run a promotion.`, ""]));
+  el("actList").innerHTML = acts.length ? acts.slice(0, 9).map(a => `<li><span class="dot" style="background:${a[0]}"></span><span class="grow">${a[1]}</span>${a[2]}</li>`).join("") : `<li class="muted">Nothing needs action for this selection.</li>`;
+  bindActions(el("actList"));
+};
+
+function advise(r) {
+  const ok = S.methods.filter(m => m.min >= 10).filter(m => TODAY + r.prodDays + m.max <= (r.so || Infinity)).sort((a, b) => b.max - a.max);
+  if (!r.so) return "";
+  return ok.length ? `Still in time by <b>${ok[0].name}</b>${ok.length > 1 ? "" : " only"}.` : `<span class="down">No freight method lands before stockout; expedite or split the order.</span>`;
+}
+function bindActions(root) {
+  root.querySelectorAll("[data-po]").forEach(b => b.onclick = () => newPO(b.dataset.po));
+  root.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => go(b.dataset.goto));
+  bindSkuLinks(root);
+}
+
+/* ---------- Forecast & Reorder ---------- */
+let FCSEL = null;
+VIEWS.forecast = () => {
+  const rows = fRows();
+  const st = S.settings;
+  if (FCSEL && !rows.find(r => r.sku === FCSEL)) FCSEL = null;
+  const sel = FCSEL ? D.R[FCSEL] : null;
+  el("view").innerHTML = `
+  <div class="callout">Reorder point = daily sales × ${st.reorderDays} days + ${st.bufferDays}-day buffer. Reorder quantity = ${st.coverDays}-day demand − total stock (3PL + FBA + inbound), never below MOQ.
+    Stockout and order-by dates come from the day-by-day stock projection, including PO arrivals. <span class="link" id="openSet">Change the planning settings</span></div>
+  <div class="grid g2">
+    <div class="card"><div class="hd"><div><h3 id="fcTitle"></h3><div class="hint">Projected stock with inbound POs, against the reorder point. Click a row below to switch SKU.</div></div><div class="seg" id="mdl"><button data-v="trend" class="${st.model === "trend" ? "on" : ""}">Trend + weekday</button><button data-v="avg" class="${st.model === "avg" ? "on" : ""}">Simple average</button></div></div><div class="cw tall"><canvas id="cProj"></canvas></div></div>
+    <div class="card"><h3>Days of cover vs lead time</h3><div class="hint">Bars: days of stock on hand. Marker: production + fastest freight + safety days. Red bars run out before a new order could land.</div><div class="cw tall"><canvas id="cCover"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="toolbar"><h3 style="margin:0">Sales analytics</h3><span class="muted small">${rows.length} SKUs</span><span class="sp"></span><span class="legend"><span><i style="background:#7c8db5"></i>calculated columns</span></span></div>
+    <div class="tw"><table><thead><tr><th>SKU</th><th>Product</th><th>ABC</th><th>Status</th><th class="n calc">Avg daily</th><th class="n calc">30d sales</th><th class="n calc">60d fcst</th><th class="n calc">90d fcst</th><th class="n calc">Buffer (${st.bufferDays}d)</th><th class="n calc">Reorder point</th><th class="n">Total stock</th><th class="n calc">Reorder qty</th><th class="n calc">Cover</th><th class="calc">Stockout</th><th class="calc">Order by</th><th></th></tr></thead>
+    <tbody>${rows.sort((a, b) => Object.keys(STATUS).indexOf(a.status) - Object.keys(STATUS).indexOf(b.status) || (a.so || 9e9) - (b.so || 9e9)).map(r => `
+      <tr data-row="${r.sku}" class="${r.sku === (sel || {}).sku ? "sel" : ""}" style="cursor:pointer">
+        <td>${skuLink(r.sku)}</td><td>${esc(r.name)}</td><td><span class="abc ${r.abc}">${r.abc}</span></td><td>${pill(r.status)}</td>
+        <td class="n mono">${N(r.avg, 1)}</td><td class="n mono">${N(r.s30)}</td><td class="n mono">${N(r.f60)}</td><td class="n mono">${N(r.f90)}</td>
+        <td class="n mono">${N(r.buffer)}</td><td class="n mono">${N(r.rop)}</td><td class="n mono">${N(r.total)}</td>
+        <td class="n mono"><b>${r.status === "risk" || r.status === "reorder" ? N(r.rq) : `<span class="muted">${N(r.rq)}</span>`}</b></td>
+        <td class="n mono">${isFinite(r.cover) ? N(r.cover, 0) + "d" : "—"}</td>
+        <td class="mono">${r.so ? fd(r.so) : "<span class='muted'>&gt;120d</span>"}</td>
+        <td class="mono ${r.orderBy && r.orderBy < TODAY ? "down" : ""}">${r.orderBy ? fd(r.orderBy) : "—"}</td>
+        <td>${r.status === "risk" || r.status === "reorder" || r.status === "watch" ? `<button class="btn sm ${r.status === "watch" ? "" : "pri"}" data-po="${r.sku}">Create PO</button>` : ""}</td></tr>`).join("")}</tbody></table></div>
+  </div>
+  <div class="card" style="margin-top:16px" id="advisor"></div>`;
+  el("openSet").onclick = openSettings;
+  el("mdl").querySelectorAll("button").forEach(b => b.onclick = () => { S.settings.model = b.dataset.v; save(); renderAll(); });
+  el("view").querySelectorAll("tr[data-row]").forEach(tr => tr.onclick = e => { if (e.target.closest("button,.link")) return; FCSEL = tr.dataset.row; VIEWS.forecast(); bindSkuLinks(el("view")); });
+  bindActions(el("view"));
+  // projection chart: selected SKU or the filtered total
+  const subj = sel ? [sel] : rows;
+  el("fcTitle").textContent = sel ? `${sel.sku} · ${sel.name}` : `All selected SKUs (${subj.length})`;
+  const hist = new Array(H).fill(0); subj.forEach(r => D.ser[r.sku].forEach((v, i) => hist[i] += v));
+  const histStock = []; // reconstruct stock backwards from today using sales (approximate, ignores receipts)
+  const proj = new Array(120).fill(0), fcs = new Array(120).fill(0);
+  subj.forEach(r => r.proj.forEach((v, i) => { proj[i] += v; fcs[i] += r.fc[i]; }));
+  const rop = subj.reduce((a, r) => a + r.rop, 0);
+  const nH = 30, labels = [...Array(nH)].map((_, i) => fd(TODAY - nH + i)).concat([...Array(90)].map((_, k) => fd(TODAY + k)));
+  chart("cProj", { type: "line", data: { labels, datasets: [
+    { label: "Daily sales (actual)", data: hist.slice(-nH).concat(new Array(90).fill(null)), borderColor: C.navy, pointRadius: 0, borderWidth: 1.6, yAxisID: "y1", tension: .3 },
+    { label: "Daily sales (forecast)", data: new Array(nH).fill(null).concat(fcs.slice(0, 90)), borderColor: C.teal, borderDash: [4, 3], pointRadius: 0, borderWidth: 1.6, yAxisID: "y1", tension: .3 },
+    { label: "Projected stock", data: new Array(nH).fill(null).concat(proj.slice(0, 90).map(v => Math.max(v, 0))), borderColor: C.blue, backgroundColor: "rgba(47,111,222,.08)", fill: true, pointRadius: 0, borderWidth: 2.2, stepped: false },
+    { label: "Reorder point", data: new Array(nH + 90).fill(rop), borderColor: C.red, borderDash: [6, 4], pointRadius: 0, borderWidth: 1.4 },
+  ] }, options: { interaction: { mode: "index", intersect: false }, scales: { x: { ...noGridX, ticks: { maxTicksLimit: 10 } }, y: { ...gridY, beginAtZero: true, title: { display: true, text: "Units in stock" } }, y1: { position: "right", beginAtZero: true, grid: { display: false }, title: { display: true, text: "Units / day" } } },
+    plugins: { tooltip: { callbacks: { label: c => c.raw == null ? null : c.dataset.label + ": " + N(c.raw) } } } } });
+  const cr = rows.slice().sort((a, b) => a.cover - b.cover);
+  const fastest = Math.min(...S.methods.filter(m => m.min >= 10).map(m => m.max).concat([999]));
+  chart("cCover", { type: "bar", data: { labels: cr.map(r => r.sku), datasets: [
+    { type: "line", label: "Lead time + safety", data: cr.map(r => r.prodDays + fastest + r.safetyDays), borderColor: C.navy, backgroundColor: C.navy, showLine: false, pointStyle: "line", pointRadius: 9, pointBorderWidth: 3 },
+    { label: "Days of cover", data: cr.map(r => Math.min(isFinite(r.cover) ? r.cover : 200, 200)), backgroundColor: cr.map(r => r.cover < r.prodDays + fastest + r.safetyDays ? C.red : r.cover > 120 ? C.violet : C.teal) },
+  ] }, options: { indexAxis: "y", scales: { x: { ...gridY, title: { display: true, text: "days" } }, y: noGridX }, plugins: { legend: { display: false } }, onClick: clickIdx(i => { FCSEL = cr[i].sku; renderAll(); }) } });
+  // ship-mode advisor
+  const ad = sel || rows.find(r => r.status === "risk") || rows.find(r => r.status === "reorder") || rows[0];
+  if (!ad) { el("advisor").innerHTML = '<div class="empty">No SKUs match the filters.</div>'; return; }
+  el("advisor").innerHTML = `<h3>Freight advisor · ${skuLink(ad.sku)} ${esc(ad.name)}</h3><div class="hint">If you place a PO for ${N(ad.rq)} units today: production ${ad.prodDays} days at ${esc(ad.supplier)}, then each freight method. ${ad.so ? "Projected stockout " + fd(ad.so) + "." : "No stockout projected within 120 days."}</div>
+  <div class="tw"><table><thead><tr><th>Method</th><th class="n">Lead (min–max)</th><th>Ships</th><th>Arrives (worst case)</th><th class="n">Days before stockout</th><th>Verdict</th></tr></thead><tbody>
+  ${S.methods.slice().sort((a, b) => a.max - b.max).map(m => { const arr = TODAY + ad.prodDays + m.max, gap = ad.so ? ad.so - arr : null;
+    const v = m.min < 10 ? '<span class="pill p-grey">Samples only</span>' : gap == null ? '<span class="pill p-ok">Fine</span>' : gap >= ad.safetyDays ? '<span class="pill p-ok">In time</span>' : gap >= 0 ? '<span class="pill p-watch">Tight, no safety margin</span>' : '<span class="pill p-risk">Too late</span>';
+    return `<tr><td><b>${esc(m.name)}</b> <span class="muted small">${esc(m.notes || "")}</span></td><td class="n mono">${m.min}–${m.max} d</td><td class="mono">${fd(TODAY + ad.prodDays)}</td><td class="mono">${fd(arr)}</td><td class="n mono ${gap != null && gap < 0 ? "down" : ""}">${gap == null ? "—" : N(gap)}</td><td>${v}</td></tr>`; }).join("")}
+  </tbody></table></div>`;
+  bindSkuLinks(el("advisor"));
+};
+
+/* ---------- Inventory ---------- */
+VIEWS.inventory = () => {
+  const rows = fRows();
+  const tv = rows.reduce((a, r) => a + r.value, 0), pal = rows.reduce((a, r) => a + r.pallets, 0), stor = rows.reduce((a, r) => a + r.storage, 0);
+  const tpl = rows.reduce((a, r) => a + r.iv.tpl, 0), fba = rows.reduce((a, r) => a + r.iv.fba, 0), inb = rows.reduce((a, r) => a + r.inb, 0);
+  const over = rows.filter(r => r.cover > 120);
+  el("view").innerHTML = `
+  <div class="kpis">
+    ${kpi("Inventory value", $k(tv), "3PL + FBA + inbound at cost")}
+    ${kpi("At 3PL", N(tpl), pct(tpl / Math.max(1, tpl + fba + inb), 0) + " of units")}
+    ${kpi("At Amazon FBA", N(fba), pct(fba / Math.max(1, tpl + fba + inb), 0) + " of units")}
+    ${kpi("Inbound", N(inb), "units on open POs (auto)")}
+    ${kpi("3PL pallets", N(pal), $(S.palletFee) + " per pallet / month")}
+    ${kpi("3PL storage / month", $(stor), over.length + " overstocked SKU" + (over.length === 1 ? "" : "s") + " · " + $(over.reduce((a, r) => a + r.storage, 0)), over.length ? "warn" : "")}
+  </div>
+  <div class="grid g3">
+    <div class="card" style="grid-column:span 2"><h3>Stock by location</h3><div class="hint">3PL, FBA and inbound units per SKU. Click a bar to focus that SKU.</div><div class="cw"><canvas id="cLoc"></canvas></div></div>
+    <div class="card"><h3>Inventory aging by cover</h3><div class="hint">Inventory value grouped by days of cover. 120+ days is cash tied up and paying storage.</div><div class="cw"><canvas id="cAge"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="toolbar"><h3 style="margin:0">Inventory</h3><span class="muted small">Edit 3PL and FBA counts or notes inline; the forecast and reorder status recalculate at once.</span></div>
+    <div class="tw"><table><thead><tr><th>SKU</th><th>Product</th><th class="n">3PL stock</th><th class="n">FBA stock</th><th class="n calc">Inbound</th><th class="n calc">Total</th><th class="n calc">Unit cost</th><th class="n calc">Value</th><th class="calc">FBA share</th><th class="n calc">Pallets</th><th class="n calc">Storage/mo</th><th class="n calc">Cover</th><th>Last updated</th><th>Notes</th></tr></thead><tbody>
+    ${rows.map(r => `<tr><td>${skuLink(r.sku)}</td><td>${esc(r.name)}</td>
+      <td class="n"><input class="cell-in" type="number" min="0" data-ed="tpl" data-k="${r.sku}" value="${r.iv.tpl}"></td>
+      <td class="n"><input class="cell-in" type="number" min="0" data-ed="fba" data-k="${r.sku}" value="${r.iv.fba}"></td>
+      <td class="n mono">${r.inb ? `<span class="link" data-inb="${r.sku}">${N(r.inb)}</span>` : "0"}</td><td class="n mono"><b>${N(r.total)}</b></td><td class="n mono">${$(r.cost, 2)}</td><td class="n mono">${$(r.value)}</td>
+      <td><div class="bar-in"><i style="width:${(r.iv.fba / Math.max(1, r.onHand)) * 100}%;background:${C.amber}"></i></div></td>
+      <td class="n mono">${r.pallets}</td><td class="n mono">${$(r.storage)}</td><td class="n mono ${r.cover > 120 ? "" : r.cover < 30 ? "down" : ""}">${isFinite(r.cover) ? N(r.cover, 0) + "d" : "—"}</td>
+      <td class="mono small">${fd(dn(r.iv.updated))}</td><td><input class="note-in" type="text" data-ed="notes" data-k="${r.sku}" value="${esc(r.iv.notes)}" placeholder="Add a note"></td></tr>`).join("")}
+    <tr><td colspan="2"><b>Total</b></td><td class="n mono"><b>${N(tpl)}</b></td><td class="n mono"><b>${N(fba)}</b></td><td class="n mono"><b>${N(inb)}</b></td><td class="n mono"><b>${N(tpl + fba + inb)}</b></td><td></td><td class="n mono"><b>${$(tv)}</b></td><td></td><td class="n mono"><b>${pal}</b></td><td class="n mono"><b>${$(stor)}</b></td><td colspan="3"></td></tr>
+    </tbody></table></div></div>`;
+  el("view").querySelectorAll("[data-ed]").forEach(inp => inp.onchange = () => {
+    const r = S.inventory.find(x => x.sku === inp.dataset.k); if (!r) return;
+    r[inp.dataset.ed] = inp.dataset.ed === "notes" ? inp.value : Math.max(0, +inp.value || 0);
+    r.updated = iso(TODAY); save(); toast("Saved. Forecast and reorder status updated."); renderAll();
+  });
+  el("view").querySelectorAll("[data-inb]").forEach(x => x.onclick = () => { F.sku = x.dataset.inb; go("pos"); });
+  chart("cLoc", { type: "bar", data: { labels: rows.map(r => r.sku), datasets: [
+    { label: "3PL", data: rows.map(r => r.iv.tpl), backgroundColor: C.navy, stack: "s" },
+    { label: "FBA", data: rows.map(r => r.iv.fba), backgroundColor: C.amber, stack: "s" },
+    { label: "Inbound", data: rows.map(r => r.inb), backgroundColor: C.teal + "99", stack: "s" },
+  ] }, options: { scales: { x: { ...noGridX, stacked: true }, y: { ...gridY, stacked: true } }, interaction: { mode: "index", intersect: false }, onClick: clickIdx(i => setF("sku", rows[i].sku)) } });
+  const B = [["0–30d", 0, 30], ["30–60d", 30, 60], ["60–90d", 60, 90], ["90–120d", 90, 120], ["120d+", 120, Infinity]];
+  chart("cAge", { type: "bar", data: { labels: B.map(b => b[0]), datasets: [{ label: "Value at cost", data: B.map(b => rows.filter(r => r.cover >= b[1] && r.cover < b[2]).reduce((a, r) => a + r.onHand * r.cost, 0)), backgroundColor: [C.red, C.teal, C.teal, C.amber, C.violet] }] },
+    options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => $(c.raw) + " · " + rows.filter(r => r.cover >= B[c.dataIndex][1] && r.cover < B[c.dataIndex][2]).map(r => r.sku).join(", ") } } }, scales: { x: noGridX, y: { ...gridY, ticks: { callback: v => $k(v) } } } } });
+};
+
+/* ---------- Daily Sales ---------- */
+let SPAGE = 0;
+VIEWS.sales = () => {
+  const list = S.sales.filter(salePass).sort((a, b) => b.date.localeCompare(a.date) || a.sku.localeCompare(b.sku));
+  const tot = list.reduce((a, r) => ({ shop: a.shop + r.shop, amz: a.amz + r.amz, ret: a.ret + r.ret }), { shop: 0, amz: 0, ret: 0 });
+  const per = 25, pages = Math.max(1, Math.ceil(list.length / per)); if (SPAGE >= pages) SPAGE = 0;
+  const bySku = {}; list.forEach(r => bySku[r.sku] = (bySku[r.sku] || 0) + netOf(r, F.channel));
+  const skus = Object.keys(bySku).sort((a, b) => bySku[b] - bySku[a]);
+  const mks = [...new Set(S.sales.map(r => r.market))];
+  const byMk = mks.map(m => list.filter(r => r.market === m).reduce((a, r) => a + netOf(r, F.channel), 0));
+  el("view").innerHTML = `
+  <div class="kpis">
+    ${kpi("Shopify units", N(tot.shop), pct(tot.shop / Math.max(1, tot.shop + tot.amz), 0) + " of gross")}
+    ${kpi("Amazon units", N(tot.amz), pct(tot.amz / Math.max(1, tot.shop + tot.amz), 0) + " of gross")}
+    ${kpi("Total sales", N(tot.shop + tot.amz), "gross units, last " + F.range + " days")}
+    ${kpi("Returns", N(tot.ret), pct(tot.ret / Math.max(1, tot.shop + tot.amz)) + " return rate", tot.ret / Math.max(1, tot.shop + tot.amz) > .035 ? "warn" : "")}
+    ${kpi("Net sales", N(tot.shop + tot.amz - tot.ret), $k(list.reduce((a, r) => a + (r.shop + r.amz - r.ret) * D.P[r.sku].price, 0)) + " at list price")}
+  </div>
+  <div class="grid g32">
+    <div class="card"><h3>Net units by SKU</h3><div class="hint">Click a bar to filter to that SKU.</div><div class="cw"><canvas id="cSku"></canvas></div></div>
+    <div class="card"><h3>By marketplace</h3><div class="hint">Click a slice to filter.</div><div class="cw"><canvas id="cMk"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="toolbar"><h3 style="margin:0">Daily sales log</h3><span class="muted small">${N(list.length)} rows</span><span class="sp"></span><button class="btn pri" id="addSale">+ Log sales</button></div>
+    <div class="tw"><table><thead><tr><th>Date</th><th>Marketplace</th><th>SKU</th><th>Product</th><th class="n">Shopify</th><th class="n">Amazon</th><th class="n calc">Total</th><th class="n">Returns</th><th class="n calc">Net</th><th>Notes</th><th></th></tr></thead><tbody>
+    ${list.slice(SPAGE * per, SPAGE * per + per).map(r => `<tr><td class="mono">${fdy(dn(r.date))}</td><td><span class="link" data-mk="${esc(r.market)}">${esc(r.market)}</span></td><td>${skuLink(r.sku)}</td><td>${esc(D.P[r.sku].name)}</td>
+      <td class="n mono">${N(r.shop)}</td><td class="n mono">${N(r.amz)}</td><td class="n mono">${N(r.shop + r.amz)}</td><td class="n mono ${r.ret ? "down" : ""}">${N(r.ret)}</td><td class="n mono"><b>${N(r.shop + r.amz - r.ret)}</b></td><td class="small muted">${esc(r.notes)}</td>
+      <td>${r.user ? `<button class="btn sm" data-del="${S.sales.indexOf(r)}">Delete</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="11" class="empty">No sales match these filters.</td></tr>`}
+    </tbody></table></div>
+    <div class="pager">Page ${SPAGE + 1} of ${pages}<button class="btn sm" id="pPrev" ${SPAGE ? "" : "disabled"}>‹ Prev</button><button class="btn sm" id="pNext" ${SPAGE < pages - 1 ? "" : "disabled"}>Next ›</button></div>
+  </div>`;
+  el("pPrev").onclick = () => { SPAGE--; renderAll(); };
+  el("pNext").onclick = () => { SPAGE++; renderAll(); };
+  el("addSale").onclick = addSale;
+  el("view").querySelectorAll("[data-mk]").forEach(x => x.onclick = () => setF("market", x.dataset.mk));
+  el("view").querySelectorAll("[data-del]").forEach(b => b.onclick = () => { S.sales.splice(+b.dataset.del, 1); save(); toast("Entry deleted"); renderAll(); });
+  chart("cSku", { type: "bar", data: { labels: skus, datasets: [{ label: "Net units", data: skus.map(s => bySku[s]), backgroundColor: skus.map(s => F.sku === s ? C.teal : C.navy) }] },
+    options: { plugins: { legend: { display: false }, tooltip: { callbacks: { title: c => skus[c[0].dataIndex] + " · " + D.P[skus[c[0].dataIndex]].name } } }, scales: { x: noGridX, y: gridY }, onClick: clickIdx(i => setF("sku", skus[i])) } });
+  chart("cMk", { type: "doughnut", data: { labels: mks, datasets: [{ data: byMk, backgroundColor: [C.navy, C.teal, C.amber, C.violet], borderColor: "#fff", borderWidth: 2 }] },
+    options: { cutout: "58%", plugins: { legend: { position: "bottom" } }, onClick: clickIdx(i => setF("market", mks[i])) } });
+};
+
+/* ---------- Purchase Orders ---------- */
+const POF = { method: null, status: null };
+VIEWS.pos = () => {
+  const list = D.pos.filter(p => skuPass(p.sku) && (!POF.method || p.method === POF.method) && (!POF.status || p.status === POF.status)).sort((a, b) => b.od - a.od);
+  const sts = ["In production", "In transit", "Arrival overdue", "Received"];
+  const stc = { "In production": "p-grey", "In transit": "p-info", "Arrival overdue": "p-risk", "Received": "p-ok" };
+  const rec = D.pos.filter(p => p.received && skuPass(p.sku));
+  const onTimeRate = rec.filter(p => !p.delay).length / Math.max(1, rec.length);
+  const gl = list.filter(p => !p.received || p.reta >= TODAY - 30).sort((a, b) => a.od - b.od);
+  const g0 = Math.min(TODAY - 30, ...gl.map(p => p.od)), g1 = Math.max(TODAY + 30, ...gl.map(p => p.reta)) + 3, span = g1 - g0;
+  const X = d => ((d - g0) / span * 100).toFixed(2) + "%";
+  const W = (a, b) => (Math.max(0, b - a) / span * 100).toFixed(2) + "%";
+  const ticks = []; for (let d = g0; d <= g1; d += Math.ceil(span / 8)) ticks.push(d);
+  el("view").innerHTML = `
+  <div class="kpis">
+    ${sts.map(s => kpi(s, D.pos.filter(p => p.status === s && skuPass(p.sku)).length, $k(D.pos.filter(p => p.status === s && skuPass(p.sku)).reduce((a, p) => a + p.amount, 0)), (s === "Arrival overdue" && D.pos.some(p => p.status === s && skuPass(p.sku)) ? "bad " : "") + "click", `data-st="${s}"`)).join("")}
+    ${kpi("On-time arrival", pct(onTimeRate, 0), rec.length + " received POs · avg delay " + N(rec.reduce((a, p) => a + (p.delay || 0), 0) / Math.max(1, rec.filter(p => p.delay).length), 1) + "d when late", onTimeRate < .7 ? "warn" : "")}
+  </div>
+  <div class="card"><div class="hd"><div><h3>PO timeline</h3><div class="hint">Open POs and anything received in the last 30 days: production at the supplier, then freight. Hatched red = delay past the original ETA.</div></div>
+    <div class="legend"><span><i style="background:#9fb4cf"></i>Production</span><span><i style="background:#0e9f87"></i>Freight</span><span><i style="background:#d6403a"></i>Delay</span></div></div>
+    <div class="gantt" style="margin-top:22px"><div class="gaxis"><div></div><div class="ticks">${ticks.map(t => `<span style="left:${X(t)}">${fd(t)}</span>`).join("")}</div></div>
+    ${gl.map(p => `<div class="grow-r"><div class="lab" data-sku="${p.sku}" title="${esc(p.name)}">${p.po} · ${p.sku}</div><div class="track">
+      ${TODAY >= g0 ? `` : ""}
+      <div class="seg-b prod ${p.received ? "done" : ""}" style="left:${X(p.od)};width:${W(p.od, p.ship)}" title="${p.po} production ${fd(p.od)} → ${fd(p.ship)}"></div>
+      <div class="seg-b ship ${p.received ? "done" : ""}" style="left:${X(p.ship)};width:${W(p.ship, p.eta)}" title="${p.po} ${esc(p.method)} ${fd(p.ship)} → ${fd(p.eta)}"></div>
+      ${p.delay ? `<div class="seg-b late" style="left:${X(p.eta)};width:${W(p.eta, p.reta)}" title="+${p.delay}d: ${esc(p.cause || "")}"></div>` : ""}
+    </div></div>`).join("") || '<div class="empty">No POs in this view.</div>'}
+    <div style="position:absolute;top:22px;bottom:0;left:150px;right:0;pointer-events:none"><div class="today" style="left:${X(TODAY)}"><span>Today</span></div></div></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="toolbar"><h3 style="margin:0">Purchase orders</h3>
+      <select id="poMeth"><option value="">All methods</option>${S.methods.map(m => `<option ${POF.method === m.name ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select>
+      <select id="poSt"><option value="">All statuses</option>${sts.map(s => `<option ${POF.status === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+      <span class="muted small">${list.length} POs · ${$(list.reduce((a, p) => a + p.amount, 0))}</span><span class="sp"></span><button class="btn pri" id="poNew">+ New PO</button></div>
+    <div class="tw"><table><thead><tr><th>PO</th><th>SKU</th><th>Product</th><th>Supplier</th><th class="n">Order qty</th><th class="n calc">Amount</th><th>Order date</th><th class="n calc">Prod. days</th><th>Method</th><th class="n calc">Ship days</th><th class="calc">Expected arrival</th><th>Freight</th><th>Status</th><th></th></tr></thead><tbody>
+    ${list.map(p => `<tr><td class="mono"><b>${p.po}</b></td><td>${skuLink(p.sku)}</td><td>${esc(p.name)}</td><td>${esc(p.supplier)}</td><td class="n mono">${N(p.qty)}</td><td class="n mono">${$(p.amount)}</td>
+      <td class="mono">${fd(p.od)}</td><td class="n mono">${p.pd}</td><td>${esc(p.method)}</td><td class="n mono">${p.shipDays}</td>
+      <td class="mono">${fd(p.reta)}${p.delay ? ` <span class="pill p-risk" title="${esc(p.cause || "")}">+${p.delay}d</span>` : ""}</td><td class="mono">${p.freight}</td>
+      <td><span class="pill ${stc[p.status]}">${p.status}</span></td>
+      <td>${p.received ? "" : `<button class="btn sm" data-rcv="${p.po}">Receive</button>`} ${p.user && !p.received ? `<button class="btn sm" data-delpo="${p.po}">Delete</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="14" class="empty">No POs match.</td></tr>`}
+    </tbody></table></div></div>`;
+  el("view").querySelectorAll("[data-st]").forEach(k => k.onclick = () => { POF.status = POF.status === k.dataset.st ? null : k.dataset.st; renderAll(); });
+  el("poMeth").onchange = e => { POF.method = e.target.value || null; renderAll(); };
+  el("poSt").onchange = e => { POF.status = e.target.value || null; renderAll(); };
+  el("poNew").onclick = () => newPO(F.sku);
+  el("view").querySelectorAll("[data-rcv]").forEach(b => b.onclick = () => receivePO(b.dataset.rcv));
+  el("view").querySelectorAll("[data-delpo]").forEach(b => b.onclick = () => { S.pos = S.pos.filter(p => p.po !== b.dataset.delpo); S.paid = S.paid.filter(x => !x.startsWith(b.dataset.delpo + ":")); save(); toast("PO deleted"); renderAll(); });
+};
+function receivePO(po) {
+  const p = S.pos.find(x => x.po === po); if (!p) return;
+  p.received = true;
+  const r = S.inventory.find(x => x.sku === p.sku); if (r) { r.tpl += p.qty; r.updated = iso(TODAY); }
+  save(); toast(`${po} received: ${N(p.qty)} units added to 3PL stock`); renderAll();
+}
+
+/* ---------- Payments ---------- */
+const PAYF = { status: null, supplier: null };
+VIEWS.payments = () => {
+  const all = D.pays.filter(p => skuPass(p.sku));
+  const list = all.filter(p => !PAYF.status || p.status === PAYF.status).sort((a, b) => (a.paid - b.paid) || a.due - b.due);
+  const sum = s => all.filter(p => p.status === s).reduce((a, p) => a + p.amount, 0);
+  const cnt = s => all.filter(p => p.status === s).length;
+  const stc = { "Overdue": "p-risk", "Due this week": "p-reorder", "Upcoming": "p-info", "Paid": "p-ok" };
+  el("view").innerHTML = `
+  <div class="kpis">
+    ${["Overdue", "Due this week", "Upcoming", "Paid"].map(s => kpi(s, $k(sum(s)), cnt(s) + " installment" + (cnt(s) === 1 ? "" : "s"), (s === "Overdue" && cnt(s) ? "bad " : s === "Due this week" && cnt(s) ? "warn " : "") + "click" + (PAYF.status === s ? " sel" : ""), `data-ps="${s}"`)).join("")}
+    ${kpi("Next 30 days", $k(all.filter(p => !p.paid && p.left >= 0 && p.left <= 30).reduce((a, p) => a + p.amount, 0)), "cash needed for suppliers")}
+  </div>
+  <div class="grid g32">
+    <div class="card"><h3>Supplier cash-out forecast</h3><div class="hint">Unpaid installments by week of due date, stacked by supplier. Overdue sits in the first bar. Click a bar to filter to that supplier.</div><div class="cw"><canvas id="cCash"></canvas></div></div>
+    <div class="card"><h3>Unpaid by payment terms</h3><div class="hint">How the terms in the product master shape cash timing</div><div class="cw"><canvas id="cTerms"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="toolbar"><h3 style="margin:0">Payment & due alerts</h3>${PAYF.status ? `<span class="fchip">${PAYF.status}<button id="psClr">×</button></span>` : ""}<span class="muted small">Due dates follow each PO's terms: 100% advance at order, 50/50 deposit at order and balance before shipping, Net 30 from arrival.</span></div>
+    <div class="tw"><table><thead><tr><th>PO</th><th>Supplier</th><th>SKU</th><th>Payment terms</th><th>Installment</th><th class="n calc">Amount</th><th class="calc">Due date</th><th class="n calc">Days left</th><th>Status</th><th></th></tr></thead><tbody>
+    ${list.map(p => `<tr><td class="mono"><b>${p.po}</b></td><td><span class="link" data-sup="${esc(p.supplier)}">${esc(p.supplier)}</span></td><td>${skuLink(p.sku)}</td><td>${esc(p.terms)}</td><td>${esc(p.label)}</td><td class="n mono">${$(p.amount)}</td><td class="mono">${fdy(p.due)}</td>
+      <td class="n mono ${!p.paid && p.left < 0 ? "down" : ""}">${p.paid ? "—" : N(p.left)}</td><td><span class="pill ${stc[p.status]}">${p.status === "Overdue" ? "⚠ Overdue" : p.status}</span></td>
+      <td>${p.paid ? `<button class="btn sm" data-unpay="${p.id}">Undo</button>` : `<button class="btn sm pri" data-pay="${p.id}">Mark paid</button>`}</td></tr>`).join("") || `<tr><td colspan="10" class="empty">Nothing here.</td></tr>`}
+    </tbody></table></div></div>`;
+  el("view").querySelectorAll("[data-ps]").forEach(k => k.onclick = () => { PAYF.status = PAYF.status === k.dataset.ps ? null : k.dataset.ps; renderAll(); });
+  if (el("psClr")) el("psClr").onclick = () => { PAYF.status = null; renderAll(); };
+  el("view").querySelectorAll("[data-sup]").forEach(x => x.onclick = () => setF("supplier", x.dataset.sup));
+  el("view").querySelectorAll("[data-pay]").forEach(b => b.onclick = () => { S.paid.push(b.dataset.pay); save(); toast("Marked paid"); renderAll(); });
+  el("view").querySelectorAll("[data-unpay]").forEach(b => b.onclick = () => { S.paid = S.paid.filter(x => x !== b.dataset.unpay); save(); toast("Payment reopened"); renderAll(); });
+  const unpaid = all.filter(p => !p.paid);
+  const sups = [...new Set(S.products.map(p => p.supplier))];
+  const wk = [...Array(12)].map((_, i) => TODAY + i * 7);
+  chart("cCash", { type: "bar", data: { labels: wk.map((w, i) => i === 0 ? "Overdue + this wk" : "wk " + fd(w)), datasets: sups.map(s => ({ label: s, backgroundColor: supColor(s), stack: "s",
+    data: wk.map((w, i) => unpaid.filter(p => p.supplier === s && (i === 0 ? p.due < w + 7 : p.due >= w && p.due < w + 7)).reduce((a, p) => a + p.amount, 0)) })) },
+    options: { scales: { x: { ...noGridX, stacked: true, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } }, y: { ...gridY, stacked: true, ticks: { callback: v => $k(v) } } },
+      plugins: { tooltip: { callbacks: { label: c => c.raw ? c.dataset.label + ": " + $(c.raw) : null } } }, onClick: clickIdx((i, ds) => setF("supplier", sups[ds])) } });
+  const terms = ["100% Advance", "50% Advance / 50% Balance", "Net 30"];
+  chart("cTerms", { type: "bar", data: { labels: terms, datasets: [{ data: terms.map(t => unpaid.filter(p => p.terms === t).reduce((a, p) => a + p.amount, 0)), backgroundColor: [C.navy, C.teal, C.amber] }] },
+    options: { indexAxis: "y", plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => $(c.raw) } } }, scales: { x: { ...gridY, ticks: { callback: v => $k(v) } }, y: noGridX } } });
+};
+
+/* ---------- Pareto & RCA ---------- */
+let RCA = "stockout";
+VIEWS.insights = () => {
+  const abc = D.abc.filter(a => skuPass(a.sku));
+  const tot = abc.reduce((s, a) => s + a.rev, 0) || 1;
+  let cum = 0; const ab = abc.map(a => { cum += a.rev; return { ...a, c: cum / tot }; });
+  const aCount = D.abc.filter(a => a.cls === "A").length, aShare = D.abc.filter(a => a.cls === "A").reduce((s, a) => s + a.share, 0);
+  const rets = S.returns.filter(r => skuPass(r.sku) && dn(r.date) >= TODAY - F.range && (F.channel === "All" || r.channel === F.channel));
+  const reasons = {}; rets.forEach(r => reasons[r.reason] = (reasons[r.reason] || 0) + 1);
+  const rr = Object.entries(reasons).sort((a, b) => b[1] - a[1]);
+  const late = D.pos.filter(p => p.delay && skuPass(p.sku));
+  const causes = {}; late.forEach(p => causes[p.cause] = (causes[p.cause] || 0) + p.delay);
+  const cc = Object.entries(causes).sort((a, b) => b[1] - a[1]);
+  el("view").innerHTML = `
+  <div class="callout">The Pareto principle: a few causes drive most of the result. Here <b>${aCount} of ${D.abc.length} SKUs (class A)</b> bring in <b>${pct(aShare, 0)}</b> of revenue in the last ${F.range} days, so they get the tightest safety stock and the fastest freight. Click any bar to drill in.</div>
+  <div class="grid g2">
+    <div class="card"><h3>ABC analysis · revenue Pareto</h3><div class="hint">Net revenue per SKU, last ${F.range} days, with the cumulative share. The dashed line marks 80%.</div><div class="cw tall"><canvas id="cAbc"></canvas></div></div>
+    <div class="card"><h3>Pareto of return reasons</h3><div class="hint">${N(rets.length)} returned units, last ${F.range} days. ${rr.length ? `The top two reasons cause ${pct(((rr[0] || [0, 0])[1] + (rr[1] || [0, 0])[1]) / Math.max(1, rets.length), 0)}.` : ""}</div><div class="cw tall"><canvas id="cRet"></canvas></div></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Pareto of PO delay causes</h3><div class="hint">Total delay days by cause across ${late.length} late POs</div><div class="cw"><canvas id="cDel"></canvas></div></div>
+    <div class="card"><h3>Returns by SKU and reason</h3><div class="hint">Where the top reason concentrates. Click a bar to open the SKU.</div><div class="cw"><canvas id="cRetSku"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="hd"><div><h3>Root-cause analysis</h3><div class="hint">Built from the data on this page; numbers update with the filters.</div></div></div>
+    <div class="tabs" id="rcaTabs">${[["stockout", "Stockout risk"], ["late", "Late inbound POs"], ["returns", "Returns & damage"]].map(([k, t]) => `<button data-r="${k}" class="${RCA === k ? "on" : ""}">${t}</button>`).join("")}</div>
+    <div id="rcaBody"></div>
+  </div>`;
+  el("rcaTabs").querySelectorAll("button").forEach(b => b.onclick = () => { RCA = b.dataset.r; VIEWS.insights(); bindSkuLinks(el("view")); });
+  const pareto = (id, labels, vals, color, onClick, fmt = N) => {
+    const t = vals.reduce((a, b) => a + b, 0) || 1; let c = 0; const cumv = vals.map(v => (c += v) / t * 100);
+    chart(id, { type: "bar", data: { labels, datasets: [
+      { type: "line", label: "Cumulative %", data: cumv, borderColor: C.amber, backgroundColor: C.amber, yAxisID: "y1", pointRadius: 3, tension: .2, borderWidth: 2 },
+      { type: "line", label: "80%", data: labels.map(() => 80), borderColor: C.red, borderDash: [5, 4], pointRadius: 0, yAxisID: "y1", borderWidth: 1.2 },
+      { label: "Value", data: vals, backgroundColor: color, yAxisID: "y" },
+    ] }, options: { scales: { x: { ...noGridX, ticks: { maxRotation: 40, minRotation: 0 } }, y: { ...gridY, beginAtZero: true, ticks: { callback: v => fmt(v) } }, y1: { position: "right", min: 0, max: 100, grid: { display: false }, ticks: { callback: v => v + "%" } } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.dataset.label === "80%" ? null : c.dataset.yAxisID === "y1" ? "Cumulative: " + N(c.raw, 1) + "%" : fmt(c.raw) } } }, onClick } });
+  };
+  pareto("cAbc", ab.map(a => a.sku), ab.map(a => Math.round(a.rev)), ab.map(a => a.cls === "A" ? C.navy : a.cls === "B" ? "#7d93b2" : "#c9d3e0"), clickIdx((i, ds) => { if (ds === 2) openSku(ab[i].sku); }), v => $k(v));
+  pareto("cRet", rr.map(r => r[0]), rr.map(r => r[1]), rr.map((r, i) => i < 2 ? C.red : C.slate));
+  pareto("cDel", cc.map(r => r[0]), cc.map(r => r[1]), cc.map((r, i) => i < 2 ? C.navy : C.slate));
+  const topR = rr.map(r => r[0]).slice(0, 3);
+  const skR = {}; rets.forEach(r => { skR[r.sku] = skR[r.sku] || {}; skR[r.sku][r.reason] = (skR[r.sku][r.reason] || 0) + 1; });
+  const skList = Object.keys(skR).sort((a, b) => Object.values(skR[b]).reduce((x, y) => x + y, 0) - Object.values(skR[a]).reduce((x, y) => x + y, 0)).slice(0, 10);
+  chart("cRetSku", { type: "bar", data: { labels: skList, datasets: topR.concat(["Other"]).map((rs, i) => ({ label: rs, stack: "s", backgroundColor: [C.red, C.amber, C.navy, C.slate][i],
+    data: skList.map(s => rs === "Other" ? Object.entries(skR[s]).filter(([k]) => !topR.includes(k)).reduce((a, [, v]) => a + v, 0) : (skR[s][rs] || 0)) })) },
+    options: { scales: { x: { ...noGridX, stacked: true }, y: { ...gridY, stacked: true } }, onClick: clickIdx(i => openSku(skList[i])) } });
+  renderRCA({ rets, rr, late, cc, skR });
+};
+
+function renderRCA({ rets, rr, late, cc, skR }) {
+  const rows = fRows();
+  let problem, sub, bones, whys, actions;
+  if (RCA === "stockout") {
+    const risk = rows.filter(r => r.status === "risk" || r.status === "reorder");
+    const noPO = risk.filter(r => !r.inb);
+    const aRisk = risk.filter(r => r.abc === "A");
+    const sea = D.pos.filter(p => p.method === "Sea" && skuPass(p.sku));
+    const seaLate = sea.filter(p => p.delay);
+    const avgLead = rows.reduce((a, r) => a + r.prodDays, 0) / Math.max(1, rows.length);
+    problem = `${risk.length} SKU${risk.length === 1 ? "" : "s"} below reorder point or at stockout risk`;
+    sub = `${aRisk.length} of them are class A (top revenue). ${noPO.length} have no open PO.`;
+    bones = {
+      "Planning": [`${noPO.length} at-risk SKU${noPO.length === 1 ? "" : "s"} with no open PO`, `Reorder point covers ${S.settings.reorderDays}+${S.settings.bufferDays} days, but production + sea freight is ~${N(avgLead + 60, 0)} days`, "Reorder quantity ignores lead-time demand"],
+      "Supplier": [`Average production time ${N(avgLead, 0)} days`, `${late.filter(p => p.cause === "Supplier production overrun").length} POs late from production overruns`, "MOQs force large, infrequent orders"],
+      "Transport": [`${seaLate.length} of ${sea.length} sea POs arrived late`, "Sea transit up to " + ((D.M.Sea || {}).max || 60) + " days", "Air used only after stock is already short"],
+      "Demand": [`Weekend lift of ~${N((Math.max(...(rows[0] ? rows[0].md.wf : [1])) - 1) * 100, 0)}% on top sellers`, "Promotions not flagged ahead in the plan", "Trend growth on class A SKUs"],
+      "Data": ["Inbound counted only once a PO exists", "FBA counts updated every few days", "Returns restocked late into 3PL counts"],
+      "People / process": ["No weekly reorder review", "PO approval waits on payment release", "Single buyer for 5 suppliers"],
+    };
+    whys = [`Why are SKUs at risk? Stock on hand covers fewer days than it takes to replenish.`,
+      `Why? The reorder point (${S.settings.reorderDays} days + ${S.settings.bufferDays}-day buffer) is shorter than production + freight (${N(avgLead, 0)} + up to 60 days).`,
+      `Why? Reorder points were set from sales velocity alone, without each SKU's lead time.`,
+      `Why? The planning sheet held lead times in the product master but the formula never used them.`,
+      `Lead time is not part of the reorder trigger, so orders go out after it is already too late for sea freight.`];
+    actions = [["Use lead-time demand in the reorder point: daily sales × (production + freight) + safety stock", "Stops late reorders", C.teal],
+      [`Place POs today for ${noPO.map(r => r.sku).join(", ") || "the at-risk SKUs"} (Create PO buttons on Forecast & Reorder)`, "Closes the current gap", C.red],
+      ["Class A SKUs: 14 safety days and split shipments (part air, part sea)", "Protects ~" + pct(D.abc.filter(a => a.cls === "A").reduce((s, a) => s + a.share, 0), 0) + " of revenue", C.navy],
+      ["Weekly 30-minute reorder review driven by the Order-by column", "Owner: buyer", C.amber]];
+  } else if (RCA === "late") {
+    const rec = D.pos.filter(p => p.received && skuPass(p.sku));
+    const lateRec = rec.filter(p => p.delay);
+    const byM = {}; late.forEach(p => byM[p.method] = (byM[p.method] || 0) + p.delay);
+    const topM = Object.entries(byM).sort((a, b) => b[1] - a[1])[0] || ["—", 0];
+    const totD = late.reduce((a, p) => a + p.delay, 0) || 1;
+    const top2 = cc.slice(0, 2);
+    problem = `${late.length} POs late, ${N(totD)} delay days in total`;
+    sub = `${pct(lateRec.length / Math.max(1, rec.length), 0)} of received POs arrived late. ${esc(topM[0])} carries ${pct(topM[1] / totD, 0)} of delay days.`;
+    bones = {
+      "Transport": [`${esc(topM[0])}: ${N(topM[1])} delay days`, ...cc.filter(c => ["Port congestion", "Vessel rollover", "Carrier capacity"].includes(c[0])).map(c => `${c[0]}: ${c[1]} days`)],
+      "Supplier": cc.filter(c => c[0] === "Supplier production overrun").map(c => `Production overrun: ${c[1]} days`).concat(["No mid-production check-in"]),
+      "Documents & customs": cc.filter(c => ["Customs hold", "Missing shipping documents"].includes(c[0])).map(c => `${c[0]}: ${c[1]} days`).concat(["Commercial invoice checked only at port"]),
+      "Planning": ["ETA uses maximum transit, no buffer for peak season", "Orders bunch before holidays"],
+      "Data": ["Forwarder updates by email, not tracked", "No revised ETA until the vessel sails"],
+      "People / process": ["No escalation when a PO passes ETA", "Forwarder chosen by price only"],
+    };
+    whys = [`Why are POs late? ${top2.map(c => c[0]).join(" and ")} cause ${pct(top2.reduce((a, c) => a + c[1], 0) / totD, 0)} of all delay days.`,
+      `Why? Most volume moves by ${esc(topM[0])} in peak weeks, when carriers roll bookings and ports back up.`,
+      `Why? Bookings are made when goods are ready, not reserved ahead of the ship date.`,
+      `Why? The ship date is not shared with the forwarder until production finishes.`,
+      `No forward booking, and no shared ship-date schedule with the forwarder.`];
+    actions = [["Share each PO's ship date with the forwarder at order time; book space 3 weeks ahead", "Targets " + (top2[0] || ["top cause"])[0], C.teal],
+      ["Add a document checklist (invoice, packing list, HS codes) signed off before shipping", "Targets customs + document holds", C.navy],
+      ["Planning ETA = max transit + 5 days in peak season", "Fewer surprise stockouts", C.amber],
+      ["Auto-flag any PO past its ETA (Arrival overdue status) and chase within 24h", "Owner: logistics", C.red]];
+  } else {
+    const gross = S.sales.filter(salePass).reduce((a, r) => a + r.shop + r.amz, 0);
+    const dmg = rets.filter(r => r.reason === "Damaged in transit");
+    const dmgBy = {}; dmg.forEach(r => dmgBy[r.sku] = (dmgBy[r.sku] || 0) + 1);
+    const topD = Object.entries(dmgBy).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const topShare = topD.reduce((a, d) => a + d[1], 0) / Math.max(1, dmg.length);
+    const wrong = rets.filter(r => r.reason === "Wrong item shipped").length;
+    const ops = S.ops.filter(o => dn(o.date) >= TODAY - F.range);
+    const mis = ops.reduce((a, o) => a + o.mispicks, 0), ord = ops.reduce((a, o) => a + o.orders, 0);
+    problem = `Return rate ${pct(rets.length / Math.max(1, gross))}; "${(rr[0] || ["—"])[0]}" is the top reason`;
+    sub = `${topD.map(d => d[0]).join(", ")} account for ${pct(topShare, 0)} of damage returns. ${N(wrong)} wrong-item returns.`;
+    bones = {
+      "Packaging": [`Fragile SKUs (${topD.map(d => d[0]).join(", ")}) ship in single-wall cartons`, "No drop test on new packaging", "Void fill not specified to 3PL"],
+      "3PL warehouse": [`Pick accuracy ${pct(1 - mis / Math.max(1, ord), 2)} vs ${S.sla.accuracy}% SLA`, `${N(mis)} mispicks in ${F.range} days`, "Look-alike SKUs stored side by side"],
+      "Carrier": ["Ground parcel for glass and stoneware", "No 'fragile' handling label"],
+      "Product": ["Listing photos do not show size", "Defects found only by customers"],
+      "Data": ["Return reasons are free text on Shopify", "Damage photos not linked to the order"],
+      "People / process": ["New pickers onboarded during peak", "No inbound QC sampling at the 3PL"],
+    };
+    whys = [`Why are returns high? "${(rr[0] || ["—"])[0]}" and "${(rr[1] || ["—"])[0]}" are the top two reasons.`,
+      `Why? Damage concentrates on fragile SKUs (${topD.map(d => d[0]).join(", ")}): ${pct(topShare, 0)} of damage returns.`,
+      `Why? They ship in the same single-wall carton as unbreakable items.`,
+      `Why? The 3PL packing spec has one standard box for all SKUs; fragile items were never flagged.`,
+      `No fragile-item packing standard in the 3PL work instructions.`];
+    actions = [[`Double-wall carton + molded insert for ${topD.map(d => d[0]).join(", ")}`, "Damage returns down an estimated 60–70%", C.teal],
+      ["Separate look-alike SKUs in the pick face; scan-to-verify at pack", "Targets wrong-item returns", C.navy],
+      ["Monthly 3PL review against SLA: on-time, accuracy, damage", "See 3PL Performance", C.amber],
+      ["Make return reason a required dropdown on both channels", "Cleaner Pareto next month", C.violet]];
+  }
+  const keys = Object.keys(bones);
+  const bone = k => `<div class="bone"><h4>${k}</h4><ul>${bones[k].slice(0, 3).map(x => `<li>${x}</li>`).join("")}</ul></div>`;
+  el("rcaBody").innerHTML = `
+    <div class="fish">${keys.slice(0, 3).map(bone).join("")}<div class="head">${esc(problem)}<small>${sub}</small></div><div class="spine"></div>${keys.slice(3, 6).map(bone).join("")}</div>
+    <div class="grid g2" style="margin-top:16px">
+      <div><h3 style="font-size:13.5px;margin:0 0 6px">5 Whys</h3><ol class="why">${whys.map((w, i) => `<li class="${i === whys.length - 1 ? "root" : ""}">${w}</li>`).join("")}</ol></div>
+      <div><h3 style="font-size:13.5px;margin:0 0 6px">Corrective actions</h3><ul class="actions">${actions.map(a => `<li><span class="dot" style="background:${a[2]}"></span><span class="grow">${a[0]}<br><span class="small muted">${a[1]}</span></span></li>`).join("")}</ul></div>
+    </div>`;
+}
+
+/* ---------- 3PL performance ---------- */
+VIEWS.ops = () => {
+  const ops = S.ops.filter(o => dn(o.date) >= TODAY - F.range).sort((a, b) => a.date.localeCompare(b.date));
+  const sum = k => ops.reduce((a, o) => a + o[k], 0);
+  const ord = sum("orders") || 1, ot = sum("onTime") / ord, acc = 1 - sum("mispicks") / ord, dmg = sum("damaged") / ord;
+  const sla = S.sla;
+  const breach = ops.filter(o => o.onTime / Math.max(1, o.orders) * 100 < sla.onTime);
+  el("view").innerHTML = `
+  <div class="kpis">
+    ${kpi("Orders dispatched", N(sum("orders")), "Shopify orders sent by the 3PL, last " + F.range + "d")}
+    ${kpi("On-time dispatch", pct(ot), "SLA ≥ " + sla.onTime + "%", ot * 100 >= sla.onTime ? "good" : "bad")}
+    ${kpi("Pick accuracy", pct(acc, 2), "SLA ≥ " + sla.accuracy + "% · " + N(sum("mispicks")) + " mispicks", acc * 100 >= sla.accuracy ? "good" : "bad")}
+    ${kpi("Damage rate", pct(dmg, 2), "SLA ≤ " + sla.damage + "% · " + N(sum("damaged")) + " damaged", dmg * 100 <= sla.damage ? "good" : "bad")}
+    ${kpi("SLA breach days", breach.length, "days below the on-time target", breach.length ? "warn" : "good")}
+    ${kpi("Storage bill / month", $(D.rows.reduce((a, r) => a + r.storage, 0)), D.rows.reduce((a, r) => a + r.pallets, 0) + " pallets at " + $(S.palletFee))}
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>On-time dispatch % vs SLA</h3><div class="hint">Daily share of orders shipped within the cut-off. Red points miss the ${sla.onTime}% target.</div><div class="cw"><canvas id="cOt"></canvas></div></div>
+    <div class="card"><h3>Mispicks and damages</h3><div class="hint">Daily counts against order volume</div><div class="cw"><canvas id="cErr"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Daily 3PL log</h3><div class="hint">Days that breached an SLA are highlighted.</div>
+    <div class="tw"><table><thead><tr><th>Date</th><th class="n">Orders</th><th class="n">On time</th><th class="n calc">On-time %</th><th class="n">Mispicks</th><th class="n calc">Accuracy</th><th class="n">Damaged</th><th>Note</th></tr></thead><tbody>
+    ${ops.slice().reverse().map(o => { const r = o.onTime / Math.max(1, o.orders), a = 1 - o.mispicks / Math.max(1, o.orders), bad = r * 100 < sla.onTime || a * 100 < sla.accuracy;
+      return `<tr style="${bad ? "background:#fff7f6" : ""}"><td class="mono">${fdy(dn(o.date))}</td><td class="n mono">${o.orders}</td><td class="n mono">${o.onTime}</td><td class="n mono ${r * 100 < sla.onTime ? "down" : ""}">${pct(r)}</td><td class="n mono">${o.mispicks}</td><td class="n mono ${a * 100 < sla.accuracy ? "down" : ""}">${pct(a, 2)}</td><td class="n mono">${o.damaged}</td><td class="small">${esc(o.note)}</td></tr>`; }).join("")}
+    </tbody></table></div></div>`;
+  const lab = ops.map(o => fd(dn(o.date)));
+  const otv = ops.map(o => +(o.onTime / Math.max(1, o.orders) * 100).toFixed(2));
+  chart("cOt", { type: "line", data: { labels: lab, datasets: [
+    { label: "On-time %", data: otv, borderColor: C.navy, pointBackgroundColor: otv.map(v => v < sla.onTime ? C.red : C.navy), pointRadius: otv.map(v => v < sla.onTime ? 4 : 2), tension: .25, borderWidth: 2 },
+    { label: "SLA", data: lab.map(() => sla.onTime), borderColor: C.red, borderDash: [5, 4], pointRadius: 0, borderWidth: 1.3 },
+  ] }, options: { scales: { x: { ...noGridX, ticks: { maxTicksLimit: 10 } }, y: { ...gridY, suggestedMin: 85, max: 100, ticks: { callback: v => v + "%" } } }, interaction: { mode: "index", intersect: false } } });
+  chart("cErr", { type: "bar", data: { labels: lab, datasets: [
+    { label: "Mispicks", data: ops.map(o => o.mispicks), backgroundColor: C.amber, stack: "e" },
+    { label: "Damaged", data: ops.map(o => o.damaged), backgroundColor: C.red, stack: "e" },
+    { type: "line", label: "Orders", data: ops.map(o => o.orders), borderColor: C.slate, pointRadius: 0, yAxisID: "y1", tension: .3, borderWidth: 1.5 },
+  ] }, options: { scales: { x: { ...noGridX, stacked: true, ticks: { maxTicksLimit: 10 } }, y: { ...gridY, stacked: true }, y1: { position: "right", grid: { display: false } } }, interaction: { mode: "index", intersect: false } } });
+};
+
+/* ---------- Product Master ---------- */
+const TERMS = ["Net 30", "50% Advance / 50% Balance", "100% Advance"];
+VIEWS.products = () => {
+  const rows = S.products.filter(p => skuPass(p.sku));
+  el("view").innerHTML = `<div class="card"><div class="toolbar"><h3 style="margin:0">Product master</h3><span class="muted small">${rows.length} SKUs · the source every other screen looks up</span><span class="sp"></span><button class="btn pri" id="pAdd">+ Add product</button></div>
+  <div class="tw"><table><thead><tr><th>SKU</th><th>Product name</th><th>Supplier</th><th class="n">Lead min</th><th class="n">Lead max</th><th class="n">MOQ</th><th class="n">Unit cost</th><th class="n">Sell price</th><th class="n calc">Margin</th><th>Payment terms</th><th class="n">Production days</th><th class="n">Safety days</th><th class="n">Buffer days</th><th class="n">Units/pallet</th><th></th></tr></thead><tbody>
+  ${rows.map(p => `<tr><td>${skuLink(p.sku)}</td><td>${esc(p.name)}</td><td><span class="link" data-sup="${esc(p.supplier)}">${esc(p.supplier)}</span></td><td class="n mono">${p.ltMin}</td><td class="n mono">${p.ltMax}</td><td class="n mono">${N(p.moq)}</td><td class="n mono">${$(p.cost, 2)}</td><td class="n mono">${$(p.price, 2)}</td><td class="n mono">${pct(1 - p.cost / p.price, 0)}</td><td>${esc(p.terms)}</td><td class="n mono">${p.prodDays}</td><td class="n mono">${p.safetyDays}</td><td class="n mono">${p.bufferDays}</td><td class="n mono">${p.perPallet}</td><td><button class="btn sm" data-edit="${p.sku}">Edit</button></td></tr>`).join("")}
+  </tbody></table></div></div>`;
+  el("pAdd").onclick = () => editProduct(null);
+  el("view").querySelectorAll("[data-edit]").forEach(b => b.onclick = () => editProduct(b.dataset.edit));
+  el("view").querySelectorAll("[data-sup]").forEach(x => x.onclick = () => setF("supplier", x.dataset.sup));
+};
+function editProduct(sku) {
+  const p = sku ? S.products.find(x => x.sku === sku) : { sku: "BW-" + String(S.products.length + 1).padStart(3, "0"), name: "", supplier: S.products[0].supplier, ltMin: 20, ltMax: 35, moq: 500, cost: 5, price: 15.99, terms: "Net 30", prodDays: 25, safetyDays: 10, bufferDays: 7, perPallet: 200 };
+  const sups = [...new Set(S.products.map(x => x.supplier))];
+  form(sku ? "Edit " + sku : "Add product", [
+    ["sku", "SKU", "text", p.sku, null, !!sku], ["name", "Product name", "text", p.name, null, false, "full"], ["supplier", "Supplier", "select", p.supplier, sups],
+    ["terms", "Payment terms", "select", p.terms, TERMS], ["ltMin", "Lead time min (days)", "number", p.ltMin], ["ltMax", "Lead time max (days)", "number", p.ltMax],
+    ["moq", "MOQ", "number", p.moq], ["cost", "Unit cost ($)", "number", p.cost], ["price", "Sell price ($)", "number", p.price], ["prodDays", "Production days", "number", p.prodDays],
+    ["safetyDays", "Safety stock days", "number", p.safetyDays], ["bufferDays", "Buffer days", "number", p.bufferDays], ["perPallet", "Units per pallet", "number", p.perPallet],
+  ], v => {
+    if (!v.name) return "Enter a product name.";
+    if (!sku && S.products.some(x => x.sku === v.sku)) return "That SKU already exists.";
+    ["ltMin", "ltMax", "moq", "cost", "price", "prodDays", "safetyDays", "bufferDays", "perPallet"].forEach(k => v[k] = +v[k] || 0);
+    if (sku) Object.assign(p, v); else { S.products.push(v); S.inventory.push({ sku: v.sku, tpl: 0, fba: 0, updated: iso(TODAY), notes: "New SKU" }); }
+    save(); toast(sku ? "Product updated" : "Product added; it now appears on every screen"); renderAll();
+  });
+}
+
+/* ---------- Shipping Methods ---------- */
+VIEWS.methods = () => {
+  el("view").innerHTML = `<div class="grid g32"><div class="card"><div class="toolbar"><h3 style="margin:0">Shipping methods</h3><span class="muted small">Expected arrival on a PO = order date + production days + the method's maximum lead time.</span><span class="sp"></span><button class="btn pri" id="mAdd">+ Add method</button></div>
+  <div class="tw"><table><thead><tr><th>Method</th><th class="n">Lead time min</th><th class="n">Lead time max</th><th class="n calc">POs</th><th class="n calc">Late</th><th class="n calc">Avg delay</th><th>Notes</th><th></th></tr></thead><tbody>
+  ${S.methods.map((m, i) => { const ps = D.pos.filter(p => p.method === m.name), lt = ps.filter(p => p.delay);
+    return `<tr><td><b>${esc(m.name)}</b></td><td class="n mono">${m.min}</td><td class="n mono">${m.max}</td><td class="n mono">${ps.length}</td><td class="n mono">${lt.length ? pct(lt.length / ps.length, 0) : "0%"}</td><td class="n mono">${lt.length ? N(lt.reduce((a, p) => a + p.delay, 0) / lt.length, 1) + "d" : "—"}</td><td class="small muted">${esc(m.notes)}</td><td><button class="btn sm" data-m="${i}">Edit</button></td></tr>`; }).join("")}
+  </tbody></table></div></div>
+  <div class="card"><h3>Lead time range</h3><div class="hint">Min to max transit days per method</div><div class="cw"><canvas id="cLead"></canvas></div></div></div>`;
+  const edit = i => { const m = i == null ? { name: "", min: 5, max: 10, notes: "" } : S.methods[i];
+    form(i == null ? "Add shipping method" : "Edit " + m.name, [["name", "Method", "text", m.name, null, i != null], ["notes", "Notes", "text", m.notes], ["min", "Lead time min (days)", "number", m.min], ["max", "Lead time max (days)", "number", m.max]], v => {
+      v.min = +v.min || 0; v.max = +v.max || 0; if (!v.name) return "Enter a name."; if (v.max < v.min) return "Max must be at least min.";
+      if (i == null) S.methods.push(v); else Object.assign(m, v); save(); toast("Saved; PO arrival dates recalculated"); renderAll(); }); };
+  el("mAdd").onclick = () => edit(null);
+  el("view").querySelectorAll("[data-m]").forEach(b => b.onclick = () => edit(+b.dataset.m));
+  chart("cLead", { type: "bar", data: { labels: S.methods.map(m => m.name), datasets: [{ label: "Lead time", data: S.methods.map(m => [m.min, m.max]), backgroundColor: C.teal, borderSkipped: false }] },
+    options: { indexAxis: "y", plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.raw[0] + "–" + c.raw[1] + " days" } } }, scales: { x: { ...gridY, title: { display: true, text: "days" } }, y: noGridX } } });
+};
+
+/* ---------- forms ---------- */
+let onSave = null;
+function form(title, fields, save_, extra) {
+  el("mTitle").textContent = title; el("mMsg").textContent = "";
+  el("mBody").innerHTML = fields.map(([k, label, type, val, opts, ro, cls]) => `<div class="${cls || ""}"><label>${label}</label>${type === "select"
+    ? `<select data-f="${k}">${opts.map(o => `<option ${o === val ? "selected" : ""} value="${esc(o)}">${esc(o)}</option>`).join("")}</select>`
+    : `<input data-f="${k}" type="${type}" value="${esc(val)}" ${ro ? "readonly" : ""} ${type === "number" ? 'step="any" min="0"' : ""}>`}</div>`).join("") + (extra ? `<div class="calcbox" id="calc"></div>` : "");
+  onSave = save_;
+  el("modal").classList.add("on"); el("scrim").classList.add("on");
+  if (extra) { const up = () => el("calc").innerHTML = extra(vals()); el("mBody").querySelectorAll("[data-f]").forEach(i => i.oninput = i.onchange = up); up(); }
+}
+const vals = () => { const v = {}; el("mBody").querySelectorAll("[data-f]").forEach(i => v[i.dataset.f] = i.value); return v; };
+function closeModal() { el("modal").classList.remove("on"); if (!el("drawer").classList.contains("on")) el("scrim").classList.remove("on"); }
+el("mCancel").onclick = closeModal;
+el("mSave").onclick = () => { const err = onSave(vals()); if (err) { el("mMsg").textContent = err; return; } closeModal(); };
+
+function newPO(sku) {
+  const r = sku ? D.R[sku] : D.rows.find(x => x.status === "risk") || D.rows[0];
+  const best = S.methods.filter(m => m.min >= 10).filter(m => !r.so || TODAY + r.prodDays + m.max <= r.so - r.safetyDays).sort((a, b) => b.max - a.max)[0] || S.methods.filter(m => m.min >= 10).sort((a, b) => a.max - b.max)[0] || S.methods[0];
+  form("New purchase order", [
+    ["sku", "SKU", "select", r.sku, S.products.map(p => p.sku)], ["qty", "Order qty", "number", r.rq],
+    ["orderDate", "Order date", "date", iso(TODAY)], ["method", "Shipping method", "select", best.name, S.methods.map(m => m.name)],
+    ["freight", "Freight type", "select", r.rq >= 800 ? "FTL" : "LTL", ["LTL", "FTL"]],
+  ], v => {
+    const p = D.P[v.sku]; v.qty = +v.qty || 0;
+    if (!v.qty) return "Enter a quantity.";
+    const no = "PO-" + (Math.max(...S.pos.map(x => +x.po.slice(3))) + 1);
+    S.pos.push({ po: no, sku: v.sku, qty: v.qty, orderDate: v.orderDate, method: v.method, freight: v.freight, received: false, delay: 0, user: true });
+    save(); toast(`${no} created for ${N(v.qty)} × ${v.sku}. Inbound, forecast and payments updated.`); closeDrawer(); renderAll();
+  }, v => {
+    const p = D.P[v.sku], R = D.R[v.sku], m = D.M[v.method] || { max: 0 }, od = dn(v.orderDate) || TODAY, qty = +v.qty || 0;
+    const arr = od + p.prodDays + m.max;
+    const ok = !R.so || arr <= R.so;
+    return `<b>${esc(p.name)}</b> · ${esc(p.supplier)} · ${esc(p.terms)}<br>
+      Amount <b>${$(qty * p.cost)}</b> · ships ${fd(od + p.prodDays)} · arrives <b>${fd(arr)}</b> by ${esc(v.method)}<br>
+      Suggested qty ${N(R.rq)} (90-day demand − stock, MOQ ${N(p.moq)})${qty && qty < p.moq ? ` · <span class="down">below MOQ</span>` : ""}<br>
+      ${R.so ? (ok ? `<span class="up">Lands ${R.so - arr} days before the projected stockout (${fd(R.so)}).</span>` : `<span class="down">Lands ${arr - R.so} days after the projected stockout (${fd(R.so)}). Pick a faster method.</span>`) : "No stockout projected within 120 days."}`;
+  });
+}
+function addSale() {
+  form("Log daily sales", [["date", "Date", "date", iso(TODAY)], ["market", "Marketplace", "select", "United States", [...new Set(S.sales.map(r => r.market))]],
+    ["sku", "SKU", "select", F.sku || S.products[0].sku, S.products.map(p => p.sku)], ["shop", "Shopify units", "number", 0], ["amz", "Amazon units", "number", 0], ["ret", "Returns", "number", 0], ["notes", "Notes", "text", "", null, false, "full"]],
+    v => { ["shop", "amz", "ret"].forEach(k => v[k] = Math.max(0, +v[k] || 0)); if (!v.shop && !v.amz && !v.ret) return "Enter at least one number.";
+      v.user = true; S.sales.push(v); save(); toast("Sales logged; the forecast now includes it"); renderAll(); },
+    v => `Total ${N((+v.shop || 0) + (+v.amz || 0))} · Net ${N((+v.shop || 0) + (+v.amz || 0) - (+v.ret || 0))} units · ${esc((D.P[v.sku] || {}).name)}`);
+}
+function openSettings() {
+  const st = S.settings;
+  form("Planning settings", [["bufferDays", "Buffer stock (days of sales)", "number", st.bufferDays], ["reorderDays", "Reorder window (days)", "number", st.reorderDays],
+    ["coverDays", "Order to cover (days)", "number", st.coverDays], ["avgWindow", "Average over last (days)", "number", st.avgWindow], ["palletFee", "3PL storage $ per pallet / month", "number", S.palletFee]],
+    v => { ["bufferDays", "reorderDays", "coverDays", "avgWindow"].forEach(k => st[k] = Math.max(1, Math.min(k === "avgWindow" ? 45 : 365, +v[k] || 1))); S.palletFee = +v.palletFee || 0; save(); toast("Settings saved; every reorder point recalculated"); renderAll(); },
+    v => `Reorder point = avg daily × ${+v.reorderDays || 0} + ${+v.bufferDays || 0}-day buffer = <b>${(+v.reorderDays || 0) + (+v.bufferDays || 0)} days</b> of sales. Reorder qty covers ${+v.coverDays || 0} days of forecast demand.`);
+}
+
+/* ---------- SKU drawer ---------- */
+let DSKU = null;
+function openSku(sku) {
+  const r = D.R[sku]; if (!r) return; DSKU = sku;
+  el("dTitle").innerHTML = `${sku} · ${esc(r.name)}`;
+  el("dSub").innerHTML = `${esc(r.supplier)} · ${esc(r.terms)} · MOQ ${N(r.moq)} · class <span class="abc ${r.abc}">${r.abc}</span> · ${pill(r.status)}`;
+  const pos = D.pos.filter(p => p.sku === sku).sort((a, b) => b.od - a.od);
+  const pays = D.pays.filter(p => p.sku === sku && !p.paid);
+  const rets = S.returns.filter(x => x.sku === sku && dn(x.date) >= TODAY - 45);
+  const rs = {}; rets.forEach(x => rs[x.reason] = (rs[x.reason] || 0) + 1);
+  el("dBody").innerHTML = `
+    <div class="mini"><div><span>On hand</span><b>${N(r.onHand)}</b></div><div><span>Inbound</span><b>${N(r.inb)}</b></div><div><span>Avg daily</span><b>${N(r.avg, 1)}</b></div><div><span>Cover</span><b>${isFinite(r.cover) ? N(r.cover, 0) + "d" : "—"}</b></div>
+    <div><span>Reorder point</span><b>${N(r.rop)}</b></div><div><span>Reorder qty</span><b>${N(r.rq)}</b></div><div><span>Stockout</span><b>${r.so ? fd(r.so) : "&gt;120d"}</b></div><div><span>Order by</span><b>${r.orderBy ? fd(r.orderBy) : "—"}</b></div></div>
+    ${r.status === "risk" || r.status === "reorder" ? `<div class="callout ${r.status === "risk" ? "bad" : "warn"}">${r.status === "risk" ? "Stockout risk." : "Below reorder point."} ${advise(r)} <button class="btn sm pri" id="dPO" style="margin-left:6px">Create PO for ${N(r.rq)}</button></div>` : ""}
+    <h3 style="font-size:13.5px;margin:6px 0">Stock projection (90 days)</h3><div class="cw"><canvas id="dChart"></canvas></div>
+    <div class="grid g2" style="margin-top:14px">
+      <div><h3 style="font-size:13.5px;margin:0 0 6px">Where the stock is</h3><table><tr><td>3PL (Keystone)</td><td class="n mono">${N(r.iv.tpl)}</td></tr><tr><td>Amazon FBA</td><td class="n mono">${N(r.iv.fba)}</td></tr><tr><td>Inbound</td><td class="n mono">${N(r.inb)}</td></tr><tr><td>3PL pallets · storage</td><td class="n mono">${r.pallets} · ${$(r.storage)}/mo</td></tr><tr><td>Value at cost</td><td class="n mono">${$(r.value)}</td></tr></table></div>
+      <div><h3 style="font-size:13.5px;margin:0 0 6px">Returns, last 45 days (${rets.length})</h3><table>${Object.entries(rs).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n mono">${v}</td></tr>`).join("") || "<tr><td class='muted'>None</td></tr>"}</table></div>
+    </div>
+    <h3 style="font-size:13.5px;margin:14px 0 6px">Purchase orders</h3>
+    <table><tr><th>PO</th><th class="n">Qty</th><th>Ordered</th><th>Method</th><th>Arrival</th><th>Status</th></tr>${pos.map(p => `<tr><td class="mono">${p.po}</td><td class="n mono">${N(p.qty)}</td><td class="mono">${fd(p.od)}</td><td>${esc(p.method)}</td><td class="mono">${fd(p.reta)}${p.delay ? ` <span class="pill p-risk">+${p.delay}d</span>` : ""}</td><td>${p.status}</td></tr>`).join("") || "<tr><td colspan=6 class='muted'>No POs</td></tr>"}</table>
+    <h3 style="font-size:13.5px;margin:14px 0 6px">Unpaid installments</h3>
+    <table><tr><th>PO</th><th>Installment</th><th class="n">Amount</th><th>Due</th><th>Status</th></tr>${pays.map(p => `<tr><td class="mono">${p.po}</td><td>${esc(p.label)}</td><td class="n mono">${$(p.amount)}</td><td class="mono">${fd(p.due)}</td><td>${p.status}</td></tr>`).join("") || "<tr><td colspan=5 class='muted'>All paid</td></tr>"}</table>`;
+  el("drawer").classList.add("on"); el("scrim").classList.add("on");
+  if (el("dPO")) el("dPO").onclick = () => newPO(sku);
+  const labels = [...Array(90)].map((_, k) => fd(TODAY + k));
+  if (charts.dChart) charts.dChart.destroy();
+  charts.dChart = new Chart(el("dChart"), { type: "line", data: { labels, datasets: [
+    { label: "Projected stock", data: r.proj.slice(0, 90).map(v => Math.max(0, v)), borderColor: C.blue, backgroundColor: "rgba(47,111,222,.08)", fill: true, pointRadius: 0, borderWidth: 2 },
+    { label: "Reorder point", data: labels.map(() => r.rop), borderColor: C.red, borderDash: [6, 4], pointRadius: 0, borderWidth: 1.3 },
+    { label: "Safety stock", data: labels.map(() => r.avg * r.safetyDays), borderColor: C.amber, borderDash: [2, 3], pointRadius: 0, borderWidth: 1.3 },
+  ] }, options: { interaction: { mode: "index", intersect: false }, scales: { x: { ...noGridX, ticks: { maxTicksLimit: 8 } }, y: { ...gridY, beginAtZero: true } }, plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ": " + N(c.raw) } } } } });
+}
+function closeDrawer() { el("drawer").classList.remove("on"); if (!el("modal").classList.contains("on")) el("scrim").classList.remove("on"); }
+el("dClose").onclick = closeDrawer;
+el("dFilter").onclick = () => { F.sku = DSKU; closeDrawer(); renderAll(); };
+el("scrim").onclick = () => { closeModal(); closeDrawer(); el("scrim").classList.remove("on"); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closeModal(); closeDrawer(); el("scrim").classList.remove("on"); } });
+
+/* ---------- top buttons ---------- */
+let tt;
+function toast(m) { el("toast").textContent = m; el("toast").classList.add("on"); clearTimeout(tt); tt = setTimeout(() => el("toast").classList.remove("on"), 2600); }
+el("bReset").onclick = () => { S = fresh(); save(); Object.assign(F, { sku: null, supplier: null, market: null, status: null, channel: "All", range: 30 }); POF.method = POF.status = null; PAYF.status = null; FCSEL = null; toast("Demo reset to the sample data"); renderAll(); };
+el("bNewPO").onclick = () => newPO(F.sku);
+el("bSettings").onclick = openSettings;
+el("bExport").onclick = () => {
+  const head = ["SKU", "Product", "Supplier", "ABC", "Avg daily", "30d sales", "60d forecast", "90d forecast", "Buffer", "Reorder point", "3PL", "FBA", "Inbound", "Total", "Reorder qty", "Days cover", "Stockout", "Order by", "Status"];
+  const lines = [head].concat(fRows().map(r => [r.sku, r.name, r.supplier, r.abc, r.avg.toFixed(1), Math.round(r.s30), Math.round(r.f60), Math.round(r.f90), Math.round(r.buffer), Math.round(r.rop), r.iv.tpl, r.iv.fba, r.inb, r.total, r.rq, isFinite(r.cover) ? r.cover.toFixed(0) : "", r.so ? iso(r.so) : "", r.orderBy ? iso(r.orderBy) : "", STATUS[r.status].t]));
+  const csv = lines.map(l => l.map(x => /[",]/.test(String(x)) ? '"' + String(x).replace(/"/g, '""') + '"' : x).join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "reorder-plan-" + iso(TODAY) + ".csv"; a.click();
+  toast("Reorder plan exported for the current filters");
+};
+window.addEventListener("hashchange", () => { const p = location.hash.slice(1); if (SUBS[p] && p !== page) { page = p; renderAll(); } });
+renderAll();
+</script>
+</body>
+</html>
