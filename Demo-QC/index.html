@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QC Board — Demo</title>
+<meta name="description" content="A demo of a sourcing quality-control board for an online store, on invented data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --page:#f5f5f2; --side:#fbfbf9; --surface:#ffffff; --s2:#f2f1ed; --s3:#e8e7e2;
+    --text:#121211; --t2:#55544f; --t3:#8a8983; --line:rgba(18,18,17,.09); --line2:rgba(18,18,17,.16);
+    --accent:#2a78d6; --accent-soft:rgba(42,120,214,.10); --accent-ink:#fff;
+    --good:#0f9d58; --good-soft:rgba(15,157,88,.12); --warn:#c98500; --warn-soft:rgba(234,170,0,.15); --bad:#d03b3b; --bad-soft:rgba(208,59,59,.11);
+    --st1:#8a8983; --st2:#d03b3b; --st3:#e0a400; --st4:#eb6834; --st5:#0f9d58; --flag:#c98500;
+    --shadow:0 1px 2px rgba(0,0,0,.04), 0 10px 30px -14px rgba(0,0,0,.18); --demo:#6d4ae0;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page:#111110; --side:#151514; --surface:#1b1b1a; --s2:#232321; --s3:#2d2d2a;
+    --text:#f3f3f0; --t2:#c3c2b7; --t3:#8a8983; --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.16);
+    --accent:#4b93ea; --accent-soft:rgba(75,147,234,.16);
+    --good:#2fbf75; --good-soft:rgba(47,191,117,.15); --warn:#f0b429; --warn-soft:rgba(240,180,41,.15); --bad:#ef6b6b; --bad-soft:rgba(239,107,107,.14);
+    --st1:#8a8983; --st2:#ef6b6b; --st3:#f0b429; --st4:#f08a55; --st5:#2fbf75; --flag:#f0b429;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7); --demo:#9a7cf4;
+  } }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page:#111110; --side:#151514; --surface:#1b1b1a; --s2:#232321; --s3:#2d2d2a;
+    --text:#f3f3f0; --t2:#c3c2b7; --t3:#8a8983; --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.16);
+    --accent:#4b93ea; --accent-soft:rgba(75,147,234,.16);
+    --good:#2fbf75; --good-soft:rgba(47,191,117,.15); --warn:#f0b429; --warn-soft:rgba(240,180,41,.15); --bad:#ef6b6b; --bad-soft:rgba(239,107,107,.14);
+    --st1:#8a8983; --st2:#ef6b6b; --st3:#f0b429; --st4:#f08a55; --st5:#2fbf75; --flag:#f0b429;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -14px rgba(0,0,0,.7); --demo:#9a7cf4;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 14px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .num { font-variant-numeric: tabular-nums; }
+  svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+  .demo-bar { background: var(--demo); color: #fff; font-size: 12.5px; text-align: center; padding: 6px 16px; position: relative; z-index: 5; }
+  .demo-bar button { background: rgba(255,255,255,.2); border: 0; color: #fff; border-radius: 6px; padding: 1px 8px; margin-left: 8px; font-size: 12px; }
+
+  .app { display: grid; grid-template-columns: 248px 1fr; height: calc(100% - 31px); }
+  aside.side { background: var(--side); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 16px 12px; gap: 4px; overflow-y: auto; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 14px; }
+  .brand .logo { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, var(--accent), #7a5af0); display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; }
+  .brand b { display: block; font-size: 14px; line-height: 1.2; }
+  .brand span { font-size: 11.5px; color: var(--t3); }
+  .side h6 { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--t3); margin: 12px 8px 4px; }
+  .nav { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px; border: 0; background: none; text-align: left; width: 100%; color: var(--t2); font-weight: 500; }
+  .nav:hover { background: var(--s2); color: var(--text); }
+  .nav.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); font-weight: 650; }
+  .nav .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .nav .lbl { flex: 1; min-width: 0; }
+  .nav .lbl small { display: block; font-size: 11px; color: var(--t3); font-weight: 400; line-height: 1.3; }
+  .nav .ct { font-size: 12px; color: var(--t3); font-weight: 600; }
+  .side .foot { margin-top: auto; padding: 10px 8px 0; font-size: 11.5px; color: var(--t3); }
+
+  .main { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+  .top { display: flex; align-items: center; gap: 12px; padding: 16px 24px 12px; flex-wrap: wrap; }
+  .top h1 { font-size: 20px; font-weight: 750; letter-spacing: -.015em; margin: 0; }
+  .top .hint { color: var(--t3); font-size: 12.5px; }
+  .top .grow { flex: 1; }
+  .menu-btn { display: none; }
+  .search { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; width: 260px; color: var(--t3); }
+  .search input { border: 0; outline: 0; background: none; width: 100%; color: var(--text); }
+  .search kbd { font-size: 10.5px; border: 1px solid var(--line2); border-radius: 4px; padding: 0 5px; color: var(--t3); }
+  .seg { display: inline-flex; background: var(--s2); border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button { border: 0; background: none; padding: 5px 10px; border-radius: 8px; font-size: 12.5px; font-weight: 600; color: var(--t2); display: inline-flex; gap: 6px; align-items: center; }
+  .seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .ibtn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); display: inline-grid; place-items: center; color: var(--t2); }
+  .ibtn:hover { color: var(--text); border-color: var(--line2); }
+
+  .content { flex: 1; overflow: auto; padding: 0 24px 40px; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .fchip { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 4px 11px; font-size: 12.5px; color: var(--t2); display: inline-flex; gap: 6px; align-items: center; }
+  .fchip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .fchip .n { font-size: 11px; color: var(--t3); }
+
+  .list { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+  .lhead, .row { display: grid; grid-template-columns: 150px 92px minmax(260px, 1fr) 190px 64px; gap: 14px; align-items: center; padding: 0 16px; }
+  .lhead { font-size: 11px; font-weight: 600; color: var(--t3); text-transform: uppercase; letter-spacing: .05em; height: 38px; border-bottom: 1px solid var(--line); }
+  .row { min-height: 66px; border-bottom: 1px solid var(--line); cursor: pointer; padding-top: 8px; padding-bottom: 8px; }
+  .row:last-child { border-bottom: 0; }
+  .row:hover { background: var(--s2); }
+  .row.cur { box-shadow: inset 3px 0 0 var(--accent); background: var(--accent-soft); }
+  .stp { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--s2); white-space: nowrap; }
+  .stp i { width: 7px; height: 7px; border-radius: 50%; }
+  .pcell { display: flex; gap: 12px; align-items: center; min-width: 0; }
+  .thumb { width: 42px; height: 42px; border-radius: 10px; flex-shrink: 0; overflow: hidden; }
+  .pname { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 3px; }
+  .tag { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 6px; background: var(--s2); color: var(--t2); white-space: nowrap; }
+  .tag.good { background: var(--good-soft); color: var(--good); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .tag.bad { background: var(--bad-soft); color: var(--bad); }
+  .tag.flag { background: var(--warn-soft); color: var(--flag); }
+  .sups { display: flex; gap: 5px; flex-wrap: wrap; }
+  .sq { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 7px; border: 1px solid var(--line); color: var(--t3); white-space: nowrap; }
+  .sq.in { color: var(--good); border-color: color-mix(in srgb, var(--good) 40%, transparent); background: var(--good-soft); }
+  .sq.ful { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+  .age { font-size: 12px; text-align: right; color: var(--t3); }
+  .age b { display: block; font-size: 13px; color: var(--text); }
+  .age .warnc { color: var(--warn); } .age .badc { color: var(--bad); }
+  .empty { padding: 50px 20px; text-align: center; color: var(--t3); }
+  .more { display: block; width: 100%; border: 0; border-top: 1px solid var(--line); background: none; padding: 12px; color: var(--accent); font-weight: 600; }
+
+  .board { display: grid; grid-template-columns: repeat(5, minmax(230px, 1fr)); gap: 12px; align-items: start; min-width: 1180px; }
+  .col { background: var(--s2); border-radius: 14px; padding: 10px; }
+  .col h3 { font-size: 12.5px; margin: 2px 4px 10px; display: flex; gap: 8px; align-items: center; }
+  .col h3 i { width: 8px; height: 8px; border-radius: 50%; }
+  .col h3 span { color: var(--t3); font-weight: 600; }
+  .kcard { background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 10px; margin-bottom: 8px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .kcard:hover { border-color: var(--accent); }
+  .kcard .pname { white-space: normal; font-size: 13px; line-height: 1.35; }
+  .kcard .kmeta { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 11.5px; color: var(--t3); }
+  .avatar { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10.5px; font-weight: 700; color: #fff; }
+
+  /* product panel */
+  .scrim { position: fixed; inset: 0; background: rgba(10,10,10,.42); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .15s; }
+  .scrim.show { opacity: 1; pointer-events: auto; }
+  .panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(980px, 100vw); background: var(--page); z-index: 50; box-shadow: -20px 0 50px rgba(0,0,0,.25); transform: translateX(102%); transition: transform .22s ease; display: flex; flex-direction: column; }
+  .panel.show { transform: none; }
+  .ph { background: var(--surface); border-bottom: 1px solid var(--line); padding: 14px 20px 0; }
+  .ph-row { display: flex; gap: 14px; align-items: flex-start; }
+  .ph .thumb { width: 54px; height: 54px; border-radius: 12px; }
+  .ph h2 { margin: 0; font-size: 18px; letter-spacing: -.01em; line-height: 1.3; }
+  .ph .meta { font-size: 12px; color: var(--t3); margin-top: 2px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .ph .acts { margin-left: auto; display: flex; gap: 6px; flex-shrink: 0; }
+  .ibtn.on { color: var(--flag); border-color: var(--flag); background: var(--warn-soft); }
+  select.status { border: 1px solid var(--line); background: var(--s2); border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 600; }
+  .tabs { display: flex; gap: 2px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; }
+  .tabs button { border: 0; background: none; padding: 9px 12px; font-weight: 600; font-size: 13px; color: var(--t3); border-bottom: 2px solid transparent; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }
+  .tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+  .tabs .badge { font-size: 10.5px; background: var(--s2); color: var(--t2); padding: 0 6px; border-radius: 99px; }
+  .pb { flex: 1; overflow-y: auto; padding: 18px 20px 24px; }
+  .pf { background: var(--surface); border-top: 1px solid var(--line); padding: 12px 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .pf .grow { flex: 1; }
+
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+  .box h4 { margin: 0 0 10px; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+  .box h4 .sub { font-weight: 500; color: var(--t3); font-size: 12px; }
+  .ai { background: linear-gradient(135deg, var(--accent-soft), transparent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+  .ai ul { margin: 0; padding-left: 18px; }
+  .ai li { margin: 3px 0; }
+  .gal-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .gal h5 { margin: 0 0 6px; font-size: 12px; color: var(--t2); display: flex; justify-content: space-between; }
+  .gal .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .gal .tiles button { border: 0; padding: 0; border-radius: 9px; overflow: hidden; aspect-ratio: 1; background: none; position: relative; }
+  .gal .tiles button:hover { outline: 2px solid var(--accent); }
+  .gal .tiles button span { position: absolute; left: 5px; bottom: 4px; font-size: 10px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  .gal .none { font-size: 12.5px; color: var(--t3); padding: 22px 6px; text-align: center; background: var(--s2); border-radius: 10px; }
+  table.facts { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.facts th, table.facts td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  table.facts th { font-size: 11px; color: var(--t3); font-weight: 600; }
+  table.facts tr:last-child td { border-bottom: 0; }
+  table.facts td:first-child { color: var(--t3); width: 130px; }
+  .miss { color: var(--t3); font-style: italic; }
+  .diff { color: var(--bad); font-weight: 600; }
+  .okc { color: var(--good); font-weight: 600; }
+  .warnc { color: var(--warn); font-weight: 600; }
+  .cog-g { color: var(--good); font-weight: 700; } .cog-o { color: var(--warn); font-weight: 700; } .cog-r { color: var(--bad); font-weight: 700; }
+  .rec { display: inline-flex; gap: 6px; align-items: center; font-weight: 700; padding: 3px 10px; border-radius: 8px; font-size: 12.5px; }
+  .rec.same { background: var(--good-soft); color: var(--good); } .rec.up { background: var(--warn-soft); color: var(--warn); } .rec.down { background: var(--accent-soft); color: var(--accent); }
+
+  .q { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: start; }
+  .q:last-child { border-bottom: 0; }
+  .q .why { grid-column: 1 / -1; font-size: 12px; color: var(--t3); margin-top: -4px; }
+  .q.not .txt { color: var(--t3); text-decoration: line-through; }
+  .q .acts { display: flex; gap: 4px; }
+  .sbtn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 4px 10px; font-size: 12px; font-weight: 600; color: var(--t2); display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .sbtn:hover { color: var(--text); border-color: var(--line2); }
+  .sbtn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .sbtn.good { background: var(--good); border-color: var(--good); color: #fff; }
+  .sbtn.bad { background: var(--bad-soft); border-color: transparent; color: var(--bad); }
+  .sbtn:disabled { opacity: .45; cursor: default; }
+  .sbtn.good:disabled, .sbtn.primary:disabled { background: var(--s3); border-color: var(--s3); color: var(--t3); opacity: 1; }
+  .big { padding: 8px 14px; font-size: 13px; border-radius: 10px; }
+  .field { display: flex; gap: 8px; margin-top: 10px; }
+  .field input, .field textarea, .field select { flex: 1; border: 1px solid var(--line); background: var(--s2); border-radius: 9px; padding: 7px 10px; outline: 0; min-width: 0; }
+  .field input:focus, .field textarea:focus { border-color: var(--accent); }
+  .pickers { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pick { border: 1.5px solid var(--line); background: var(--surface); border-radius: 11px; padding: 8px 12px; text-align: left; min-width: 150px; }
+  .pick b { display: block; font-size: 13px; }
+  .pick small { color: var(--t3); font-size: 11.5px; }
+  .pick.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .pick:disabled { opacity: .45; cursor: default; }
+  .verdict { display: inline-flex; gap: 6px; }
+  .verdict button { border: 1.5px solid var(--line); background: var(--surface); border-radius: 10px; padding: 7px 14px; font-weight: 700; }
+  .verdict .p.on { border-color: var(--good); background: var(--good-soft); color: var(--good); }
+  .verdict .f.on { border-color: var(--bad); background: var(--bad-soft); color: var(--bad); }
+  .msg { display: grid; grid-template-columns: 30px 1fr; gap: 10px; padding: 8px 0; }
+  .msg .who { font-weight: 700; font-size: 12.5px; }
+  .msg .who span { font-weight: 400; color: var(--t3); margin-left: 6px; font-size: 11.5px; }
+  .note { background: var(--warn-soft); border-radius: 10px; padding: 9px 12px; margin-bottom: 8px; display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; font-size: 13px; }
+  .note small { color: var(--t3); display: block; }
+  .edit { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .edit:last-child { border-bottom: 0; }
+  .edit .grow { flex: 1; }
+
+  .lightbox { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.85); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; }
+  .lightbox.show { display: flex; }
+  .lightbox .img { width: min(560px, 86vw); aspect-ratio: 1; border-radius: 16px; overflow: hidden; }
+  .lightbox .cap { color: #fff; font-size: 13px; }
+  .lightbox .nav2 { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.15); color: #fff; font-size: 20px; }
+
+  .sheet { position: fixed; z-index: 60; right: 20px; bottom: 20px; width: min(380px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 14px 16px; display: none; }
+  .sheet.show { display: block; }
+  .sheet h4 { margin: 0 0 4px; display: flex; justify-content: space-between; align-items: center; }
+  .sheet p { margin: 0 0 10px; color: var(--t3); font-size: 12.5px; }
+  .sheet textarea { width: 100%; min-height: 180px; border: 1px solid var(--line); background: var(--s2); border-radius: 10px; padding: 10px; outline: 0; resize: vertical; }
+  .toast { position: fixed; z-index: 90; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--text); color: var(--surface); padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; opacity: 0; transition: all .2s; pointer-events: none; max-width: 90vw; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+
+  .portal-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; display: grid; grid-template-columns: 54px 1fr; gap: 14px; }
+  .portal-card ol { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+
+  @media (max-width: 1000px) {
+    .lhead, .row { grid-template-columns: 1fr 64px; }
+    .lhead > :nth-child(1), .lhead > :nth-child(2), .lhead > :nth-child(4) { display: none; }
+    .row > :nth-child(1), .row > :nth-child(2) { display: none; }
+    .row > :nth-child(4) { grid-column: 1; grid-row: 2; }
+    .row > :nth-child(5) { grid-column: 2; grid-row: 1 / span 2; }
+  }
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; }
+    aside.side { position: fixed; z-index: 45; top: 0; bottom: 0; left: 0; width: 270px; transform: translateX(-102%); transition: transform .2s; box-shadow: 10px 0 40px rgba(0,0,0,.25); }
+    aside.side.show { transform: none; }
+    .menu-btn { display: inline-grid; }
+    .top { padding: 12px 16px 10px; }
+    .content { padding: 0 16px 40px; }
+    .search { width: 100%; order: 5; }
+    .top .hint { display: none; }
+    .ph, .pb, .pf { padding-left: 16px; padding-right: 16px; }
+    .pf { gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+    .pf > div:first-child { width: 100%; }
+    .pf .pickers { flex-wrap: nowrap; overflow-x: auto; }
+    .pick { min-width: 130px; padding: 6px 10px; }
+    .pf .grow { display: none; }
+    .pf .big { padding: 7px 11px; font-size: 12.5px; }
+    .verdict button { padding: 6px 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="demo-bar"><b>Demo with invented data.</b> Maple &amp; Moss Group, its suppliers, team and products are fictional. Changes are saved in your browser only. <button id="resetDemo">Reset demo</button></div>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand"><div class="logo">QC</div><div><b>Quality Control</b><span>Maple &amp; Moss Group</span></div></div>
+    <h6>Lists</h6>
+    <div id="lists"></div>
+    <h6>Tools</h6>
+    <button class="nav" id="navPortal"><svg class="i" viewBox="0 0 24 24"><path d="M7 17 17 7M10 7h7v7"/></svg><span class="lbl">Supplier portal<small>What the supplier sees</small></span></button>
+    <button class="nav" id="navNotes"><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span class="lbl">Notepad</span></button>
+    <button class="nav" id="navHelp"><svg class="i" viewBox="0 0 24 24"><path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17.2v.1"/><circle cx="12" cy="12" r="9"/></svg><span class="lbl">How this works</span></button>
+    <div class="foot">Every product is checked when it reaches its 5th sale.</div>
+  </aside>
+
+  <div class="main">
+    <div class="top">
+      <button class="ibtn menu-btn" id="menuBtn" aria-label="Open the menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <div><h1 id="title">We review QC</h1><div class="hint" id="hint"></div></div>
+      <div class="grow"></div>
+      <label class="search"><svg class="i" viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4.2-4.2"/></svg><input id="q" placeholder="Search products…" aria-label="Search products"><kbd>/</kbd></label>
+      <div class="seg" id="viewSeg"><button data-v="list" class="on"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>List</button><button data-v="board"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Board</button></div>
+      <button class="ibtn" id="themeBtn" title="Light / dark" aria-label="Switch theme">◐</button>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<section class="panel" id="panel" aria-label="Product"></section>
+<div class="lightbox" id="lightbox"><button class="nav2" style="left:20px" id="lbPrev" aria-label="Previous photo">‹</button><div class="img" id="lbImg"></div><div class="cap" id="lbCap"></div><button class="nav2" style="right:20px" id="lbNext" aria-label="Next photo">›</button></div>
+<div class="sheet" id="notepad"><h4>Notepad <button class="ibtn" data-close="notepad" aria-label="Close">✕</button></h4><p>Ideas, products to check, loose thoughts… saved automatically in this browser.</p><textarea id="padText"></textarea></div>
+<div class="sheet" id="help"><h4>How this works <button class="ibtn" data-close="help" aria-label="Close">✕</button></h4>
+  <p style="color:var(--t2)">When a product reaches its 5th sale, suppliers are asked to quote it and send QC photos, a size chart and the material. It then moves through five lists:</p>
+  <ol style="margin:0 0 10px;padding-left:18px;font-size:13px;line-height:1.6"><li><b>Supplier does QC</b>: waiting for the supplier.</li><li><b>We review QC</b>: compare photos, size chart and cost; send questions.</li><li><b>Supplier replies</b>: waiting for answers and edits.</li><li><b>Final updates</b>: pick who fulfils it, fix the listing, set Done.</li><li><b>Done</b>.</li></ol>
+  <p>Open any product to try it: send questions, pick a supplier, pass or fail it. ←/→ move between products, Esc closes, / searches.</p></div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+const D = window.QC_BOARD;
+const STAGES = D.stages;
+const HINT = { "Supplier does QC": "Waiting for the supplier to send its QC", "We review QC": "The QC is in: our turn — size, edits, questions", "Supplier replies": "Report sent, waiting for the supplier's answers", "Final updates": "Answers are in: update the website, then Done", "Done": "Finished", "Flagged": "Products someone has flagged for a question — they keep their own status too" };
+const SCOL = { "Supplier does QC": "var(--st1)", "We review QC": "var(--st2)", "Supplier replies": "var(--st3)", "Final updates": "var(--st4)", "Done": "var(--st5)" };
+const AV = { Ines: "#c2577f", Marco: "#3b7fd0", Priya: "#2f9c6a", Tomas: "#b9772c" };
+const KEY = "qc-demo-v1";
+
+// ---------- state (data + local changes) ----------
+let P = structuredClone(D.products);
+try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.length === P.length) P = saved; } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} }
+const UI = { list: "We review QC", view: "list", q: "", sup: "all", open: null, tab: "review", limit: 40, portalSup: D.suppliers[0] };
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const days = d => Math.round((new Date(D.as_of) - new Date(d)) / 864e5);
+const fmtDate = d => { const x = new Date(d + "T00:00:00"); return x.getDate() + " " + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][x.getMonth()]; };
+function toast(t) { const el = document.getElementById("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2200); }
+
+// ---------- generated product art ----------
+const GLYPH = {
+  Dresses: "M26 10h12l-2 10 9 30H19l9-30z", Tops: "M20 14l8-4h8l8 4 6 10-7 3v23H21V27l-7-3z", Pants: "M22 10h20l3 40h-9l-4-28-4 28h-9z",
+  Outerwear: "M22 10l10 6 10-6 8 8v32H14V18zM32 16v34", Knitwear: "M20 14l8-4h8l8 4 7 14-7 2v20H20V30l-7-2zM24 22h16", Swimwear: "M22 12c4 6 16 6 20 0l2 16-6 20H26l-6-20z",
+  Home: "M32 10a20 20 0 1 0 .1 0zM32 18v14l8 6", Craft: "M32 10l6 14 15 1-11 10 4 15-14-8-14 8 4-15-11-10 15-1z",
+};
+function art(p, n = 0, label) {
+  const c = p.colors[n % p.colors.length][1];
+  const tone = ["#00000000", "#ffffff22", "#00000018", "#ffffff10"][n % 4];
+  const rot = [0, -6, 5, -3, 7, 0, -4][n % 7];
+  return `<svg viewBox="0 0 64 64" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="g${p.id}${n}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity=".75"/></linearGradient></defs><rect width="64" height="64" fill="url(#g${p.id}${n})"/><rect width="64" height="64" fill="${tone}"/><path d="${GLYPH[p.category]}" fill="${c}" stroke="#00000030" stroke-width="1" transform="rotate(${rot} 32 32)"/>${label ? `<text x="4" y="60" font-size="7" font-family="Inter" font-weight="700" fill="#fff">${label}</text>` : ""}</svg>`;
+}
+
+// ---------- helpers ----------
+const inList = (p, l) => l === "Flagged" ? p.flagged : p.stage === l;
+function tagsOf(p) {
+  const t = [];
+  const reviewing = p.stage === "We review QC" || p.stage === "Supplier replies";
+  for (const s of p.suppliers) {
+    if (!reviewing) { if (s.similar && p.fulfiller === s.name) t.push(["", "Similar · " + s.name]); continue; }
+    if (s.quote === "Re-quote · low quality") t.push(["warn", "Re-quote · low quality"]);
+    else if (s.quote === "Cannot source") t.push(["bad", "Cannot source · " + s.name]);
+    else if (s.quote === "Quote asked") t.push(["", "Quote asked · " + s.name]);
+    else if (p.stage === "We review QC") t.push(["", "Quote in · " + s.name]);
+    if (s.similar) t.push(["", "Similar · " + s.name]);
+  }
+  if (p.apparel && p.stage !== "Supplier does QC" && !p.suppliers.some(s => s.chart)) t.push(["bad", "No size chart"]);
+  if (p.flagged) t.push(["flag", "Flagged · " + Math.max(1, p.notes.length)]);
+  if (p.stage === "Done" && p.decision === "Failed") t.push(["bad", "QC failed"]);
+  const seen = new Set(); return t.filter(x => !seen.has(x[1]) && seen.add(x[1])).slice(0, 5);
+}
+function supChips(p) { return p.suppliers.map(s => `<span class="sq ${p.fulfiller === s.name ? "ful" : s.qc ? "in" : ""}" title="${p.fulfiller === s.name ? "Fulfils this product" : s.qc ? "QC received" : "No QC yet"}">${p.fulfiller === s.name ? "★" : s.qc ? "✓" : "·"} ${esc(s.name)}</span>`).join(""); }
+function ageHtml(p) { const d = days(p.date); const cls = p.stage === "Done" ? "" : d > 14 ? "badc" : d > 7 ? "warnc" : ""; return `<div class="age num"><b class="${cls}">${d}d</b>${fmtDate(p.date)}</div>`; }
+function filtered() {
+  const q = UI.q.toLowerCase();
+  return P.filter(p => inList(p, UI.list) && (!q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)) && (UI.sup === "all" || p.suppliers.some(s => s.name === UI.sup)));
+}
+// Supplier price per piece with the 2-piece price weighed in.
+const unitCost = s => (s.p1 + s.p2 / 2) / 2;
+const cogCls = v => v < 28 ? "cog-g" : v < 30 ? "cog-o" : "cog-r";
+function sizeRec(p, s) {
+  if (!s.chart || !p.listing.chart) return null;
+  const sizes = p.listing.chart.map(r => r[0]);
+  const offs = p.listing.chart.map((r, i) => { let best = 0, bd = 1e9; s.chart.forEach((c, j) => { const d = Math.abs(c[1] - r[1]) + Math.abs(c[2] - r[2]); if (d < bd) { bd = d; best = j; } }); return best - i; });
+  const o = offs.sort((a, b) => a - b)[Math.floor(offs.length / 2)];
+  return o === 0 ? ["same", "Same size"] : o > 0 ? ["up", `Ship ${o} size${o > 1 ? "s" : ""} up`] : ["down", `Ship ${-o} size down`];
+}
+
+// ---------- sidebar ----------
+function renderSide() {
+  const lists = [...STAGES, "Flagged"];
+  document.getElementById("lists").innerHTML = lists.map(l => `<button class="nav ${UI.list === l && !UI.portal ? "on" : ""}" data-l="${l}"><span class="dot" style="background:${l === "Flagged" ? "var(--flag)" : SCOL[l]}"></span><span class="lbl">${l}</span><span class="ct num">${P.filter(p => inList(p, l)).length}</span></button>`).join("");
+  document.querySelectorAll("#lists .nav").forEach(b => b.onclick = () => { UI.list = b.dataset.l; UI.portal = false; UI.limit = 40; document.getElementById("side").classList.remove("show"); render(); });
+  document.getElementById("navPortal").classList.toggle("on", !!UI.portal);
+}
+
+// ---------- list / board ----------
+function renderMain() {
+  const t = document.getElementById("title"), h = document.getElementById("hint"), c = document.getElementById("content");
+  document.querySelectorAll("#viewSeg button").forEach(b => b.classList.toggle("on", b.dataset.v === UI.view));
+  if (UI.portal) return renderPortal(t, h, c);
+  t.textContent = UI.view === "board" ? "All lists" : UI.list;
+  h.textContent = UI.view === "board" ? "Every product by stage. Done shows the latest 12." : HINT[UI.list];
+  const supCounts = D.suppliers.map(s => [s, (UI.view === "board" ? P : P.filter(p => inList(p, UI.list))).filter(p => p.suppliers.some(x => x.name === s)).length]);
+  const fl = `<div class="filters"><button class="fchip ${UI.sup === "all" ? "on" : ""}" data-s="all">All suppliers</button>${supCounts.map(([s, n]) => `<button class="fchip ${UI.sup === s ? "on" : ""}" data-s="${s}">${s} <span class="n">${n}</span></button>`).join("")}</div>`;
+  if (UI.view === "board") {
+    const q = UI.q.toLowerCase();
+    const cols = STAGES.map(s => { let x = P.filter(p => p.stage === s && (!q || p.name.toLowerCase().includes(q)) && (UI.sup === "all" || p.suppliers.some(y => y.name === UI.sup))); const total = x.length; if (s === "Done") x = x.slice(0, 12);
+      return `<div class="col"><h3><i style="background:${SCOL[s]}"></i>${s}<span>${total}</span></h3>${x.map(p => `<div class="kcard" data-id="${p.id}"><div class="pcell"><div class="thumb">${art(p)}</div><div style="min-width:0"><div class="pname">${esc(p.name)}</div></div></div><div class="tags">${tagsOf(p).slice(0, 3).map(([k, v]) => `<span class="tag ${k}">${esc(v)}</span>`).join("")}</div><div class="kmeta"><span class="sups">${supChips(p)}</span><span class="avatar" style="background:${AV[p.owner]}" title="${p.owner}">${p.owner[0]}</span></div></div>`).join("") || `<div class="empty" style="padding:20px">Empty</div>`}</div>`; }).join("");
+    c.innerHTML = fl + `<div style="overflow-x:auto"><div class="board">${cols}</div></div>`;
+  } else {
+    const rows = filtered();
+    const shown = rows.slice(0, UI.limit);
+    c.innerHTML = fl + `<div class="list"><div class="lhead"><span>Status</span><span>Date</span><span>Product</span><span>Suppliers</span><span style="text-align:right">Waiting</span></div>` +
+      (shown.map(p => `<div class="row ${UI.open === p.id ? "cur" : ""}" data-id="${p.id}"><span><span class="stp"><i style="background:${SCOL[p.stage]}"></i>${p.stage}</span></span><span class="num" style="color:var(--t2);font-size:12.5px">${fmtDate(p.date)}</span><div class="pcell"><div class="thumb">${art(p)}</div><div style="min-width:0"><div class="pname">${esc(p.name)}</div><div class="tags">${tagsOf(p).map(([k, v]) => `<span class="tag ${k}">${esc(v)}</span>`).join("")}</div></div></div><div class="sups">${supChips(p)}</div>${ageHtml(p)}</div>`).join("") || `<div class="empty">${UI.list === "Flagged" ? "Nothing is flagged right now." : "No products with this status."}</div>`) +
+      (rows.length > shown.length ? `<button class="more" id="more">Show ${Math.min(40, rows.length - shown.length)} more of ${rows.length - shown.length}</button>` : "") + `</div>`;
+    const m = document.getElementById("more"); if (m) m.onclick = () => { UI.limit += 40; renderMain(); };
+  }
+  c.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { UI.sup = b.dataset.s; renderMain(); });
+  c.querySelectorAll("[data-id]").forEach(r => r.onclick = () => openProduct(r.dataset.id));
+}
+function renderPortal(t, h, c) {
+  t.textContent = "Supplier portal"; h.textContent = "What a supplier sees: products waiting on its QC or its answers.";
+  const s = UI.portalSup;
+  const todo = P.filter(p => p.stage !== "Done" && p.suppliers.some(x => x.name === s && x.quote !== "Cannot source"));
+  const qc = todo.filter(p => !p.suppliers.find(x => x.name === s).qc);
+  const ans = todo.filter(p => p.questions.some(q => q.state === "sent" && q.to.includes(s)));
+  c.innerHTML = `<div class="filters">${D.suppliers.map(x => `<button class="fchip ${x === s ? "on" : ""}" data-ps="${x}">${x}</button>`).join("")}<span style="color:var(--t3);font-size:12.5px;margin-left:6px">Viewing as ${s}</span></div>
+    <div class="box"><h4>Send your QC <span class="sub">${qc.length} products · real photos, size chart in cm, material, price for 1 and 2 pieces</span></h4>${qc.map(p => `<div class="portal-card"><div class="thumb" style="width:54px;height:54px">${art(p)}</div><div><b>${esc(p.name)}</b><div style="font-size:12.5px;color:var(--t3)">${p.id} · requested ${fmtDate(p.date)} · ${days(p.date)} days ago</div></div></div>`).join("") || `<div class="empty" style="padding:16px">Nothing waiting.</div>`}</div>
+    <div class="box"><h4>Questions for you <span class="sub">${ans.length} products</span></h4>${ans.map(p => `<div class="portal-card"><div class="thumb" style="width:54px;height:54px">${art(p)}</div><div><b>${esc(p.name)}</b><ol>${p.questions.filter(q => q.state === "sent" && q.to.includes(s)).map(q => `<li>${esc(q.text)}</li>`).join("")}</ol></div></div>`).join("") || `<div class="empty" style="padding:16px">No open questions.</div>`}</div>`;
+  c.querySelectorAll("[data-ps]").forEach(b => b.onclick = () => { UI.portalSup = b.dataset.ps; renderMain(); });
+}
+
+// ---------- product panel ----------
+const panel = document.getElementById("panel"), scrim = document.getElementById("scrim");
+function cur() { return P.find(p => p.id === UI.open); }
+function navList() { return UI.view === "board" ? P : filtered(); }
+function openProduct(id) { UI.open = id; UI.idx = navList().findIndex(p => p.id === id); UI.tab = "review"; UI.editQ = null; renderPanel(); panel.classList.add("show"); scrim.classList.add("show"); renderMain(); }
+function closePanel() { panel.classList.remove("show"); scrim.classList.remove("show"); UI.open = null; renderMain(); }
+function step(d) {
+  const l = navList(); let i = l.findIndex(p => p.id === UI.open);
+  // The open product may have just left this list (sent, done): carry on from where it was.
+  const n = i < 0 ? l[Math.max(0, Math.min(l.length - 1, (UI.idx ?? 0) + (d > 0 ? 0 : -1)))] : l[i + d];
+  if (n) { UI.open = n.id; UI.idx = l.indexOf(n); UI.editQ = null; renderPanel(); renderMain(); }
+}
+function setStage(p, s, why) { p.stage = s; save(); renderSide(); if (why) toast(why); }
+
+function renderPanel() {
+  const p = cur(); if (!p) return;
+  const l = navList(), i = l.findIndex(x => x.id === p.id);
+  const qOpen = p.questions.filter(q => q.state === "suggested").length;
+  const tabs = [["review", "QC review"], ["size", "Size", p.apparel ? "" : "n/a"], ["cost", "Cost"], ["questions", "Questions", qOpen || ""], ["images", "Images", p.edits.filter(e => e.state !== "live").length || ""], ["notes", "Notes & Slack", (p.notes.length + p.thread.length) || ""]];
+  panel.innerHTML = `<div class="ph"><div class="ph-row"><div class="thumb">${art(p)}</div><div style="min-width:0"><h2>${esc(p.name)}</h2><div class="meta"><span>${p.id}</span>·<span>${esc(p.category)}</span>·<span>${esc(p.store)}</span>·<span>$${p.price.toFixed(2)}</span>·
+      <select class="status" id="stSel" aria-label="Change status">${STAGES.map(s => `<option ${s === p.stage ? "selected" : ""}>${s}</option>`).join("")}</select></div></div>
+    <div class="acts"><button class="ibtn ${p.flagged ? "on" : ""}" id="flagBtn" title="${p.flagged ? "Flagged — click to remove the flag (the notes are kept)" : "Flag this product to ask a question about it"}"><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 3.5L16 11H5"/></svg></button><button class="ibtn" id="prevBtn" title="Previous product (←)" ${i <= 0 ? "disabled" : ""}>‹</button><button class="ibtn" id="nextBtn" title="Next product (→)" ${i >= l.length - 1 ? "disabled" : ""}>›</button><button class="ibtn" id="closeBtn" title="Close (Esc)">✕</button></div></div>
+    <div class="tabs">${tabs.map(([k, n, b]) => `<button class="${UI.tab === k ? "on" : ""}" data-t="${k}">${n}${b ? `<span class="badge">${b}</span>` : ""}</button>`).join("")}</div></div>
+    <div class="pb" id="pb"></div><div class="pf" id="pf"></div>`;
+  panel.querySelector("#closeBtn").onclick = closePanel;
+  panel.querySelector("#prevBtn").onclick = () => step(-1);
+  panel.querySelector("#nextBtn").onclick = () => step(1);
+  panel.querySelector("#flagBtn").onclick = () => { p.flagged = !p.flagged; save(); renderSide(); renderPanel(); renderMain(); toast(p.flagged ? "Flagged" : "Flag removed — the notes are kept"); };
+  panel.querySelector("#stSel").onchange = e => { setStage(p, e.target.value, "Moved to " + e.target.value); renderPanel(); renderMain(); };
+  panel.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { UI.tab = b.dataset.t; renderPanel(); });
+  ({ review: tabReview, size: tabSize, cost: tabCost, questions: tabQuestions, images: tabImages, notes: tabNotes })[UI.tab](p, panel.querySelector("#pb"));
+  renderFooter(p, panel.querySelector("#pf"));
+}
+
+function gallery(p, title, n, offset, caption) {
+  return `<div class="gal"><h5><span>${title}</span><span>${n ? n + " photos" : ""}</span></h5>${n ? `<div class="tiles">${Array.from({ length: Math.min(n, 6) }, (_, k) => `<button data-lb="${offset + k}" data-cap="${esc(caption)} · photo ${k + 1}">${art(p, offset + k)}<span>${k + 1}</span></button>`).join("")}</div>` : `<div class="none">No QC photos yet</div>`}</div>`;
+}
+function tabReview(p, el) {
+  const sups = p.suppliers;
+  const ai = p.ai.length ? `<div class="box ai"><h4>✦ AI noticed <span class="sub">from comparing the QC photos, charts and listing</span></h4><ul>${p.ai.map(a => `<li>${esc(a)}</li>`).join("")}</ul></div>` : "";
+  const facts = [
+    ["Quote", s => s.quote === "Quote in" ? `<span class="okc">Quote in</span>` : s.quote === "Cannot source" ? `<span class="diff">Cannot source</span>` : s.quote.startsWith("Re-quote") ? `<span class="warnc">${s.quote}</span>` : `<span class="miss">${s.quote}</span>`],
+    ["Product", s => s.similar ? `<span class="warnc">Similar, not the exact one</span>` : "Exact match"],
+    ["Material", s => s.material ? (s.material === p.listing.material ? `<span class="okc">${esc(s.material)}</span>` : `<span class="diff">${esc(s.material)}</span><br><small class="miss">listing: ${esc(p.listing.material)}</small>`) : `<span class="miss">Not given</span>`],
+    ...(p.apparel ? [...(["Dresses", "Pants", "Outerwear"].includes(p.category) ? [["Pockets", s => s.pockets ? esc(s.pockets) : `<span class="miss">Not given</span>`]] : []), ["Size chart", s => s.chart ? `${s.size_system || "No system given"} · <span class="${(sizeRec(p, s) || [""])[0] === "same" ? "okc" : "warnc"}">${(sizeRec(p, s) || ["", "—"])[1]}</span>` : `<span class="diff">No size chart</span>`]] : []),
+    ["Chinese tags", s => s.chinese_tags == null ? `<span class="miss">—</span>` : s.chinese_tags ? `<span class="warnc">Yes, remove before shipping</span>` : "No"],
+    ["Price 1 / 2 pcs", s => `$${s.p1.toFixed(2)} / $${s.p2.toFixed(2)}`],
+    ["Answers in", s => s.qc ? `${s.answer_h} h` : `<span class="miss">—</span>`],
+    ["Remark", s => s.remark ? esc(s.remark) : `<span class="miss">—</span>`],
+  ];
+  el.innerHTML = ai + `<div class="box"><h4>Photos <span class="sub">listing vs what each supplier sent · click to enlarge</span></h4><div class="gal-wrap">${gallery(p, "On the website", p.listing.images, 0, "Listing")}${sups.map((s, k) => gallery(p, s.name + " QC", s.photos, 10 + k * 10, s.name + " QC")).join("")}</div></div>
+    <div class="box" style="overflow-x:auto"><h4>What each supplier sent</h4><table class="facts"><thead><tr><th></th>${sups.map(s => `<th>${esc(s.name)}${p.fulfiller === s.name ? " ★" : ""}</th>`).join("")}</tr></thead><tbody>${facts.map(([l, f]) => `<tr><td>${l}</td>${sups.map(s => `<td>${f(s)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  el.querySelectorAll("[data-lb]").forEach(b => b.onclick = () => openLightbox(p, +b.dataset.lb, b.dataset.cap, el));
+}
+function tabSize(p, el) {
+  if (!p.apparel) { el.innerHTML = `<div class="box"><div class="empty" style="padding:20px">Not a sized product — nothing to check here.</div></div>`; return; }
+  const our = p.listing.chart;
+  el.innerHTML = `<div class="box"><h4>Our size chart <span class="sub">body measurements in cm, US sizing</span></h4>${chartTable(our, null)}</div>` +
+    p.suppliers.map(s => { const r = sizeRec(p, s);
+      return `<div class="box"><h4>${esc(s.name)} <span class="sub">${s.chart ? (s.size_system ? s.size_system + " sizes" : "No size system given") : ""}</span>${r ? `<span class="rec ${r[0]}" style="margin-left:auto">${r[1]}</span>` : ""}</h4>${s.chart ? chartTable(s.chart, our) + `<div class="field"><select data-sys="${s.name}" aria-label="Size system"><option value="">Which size system is ${esc(s.name)}'s chart?</option>${["Asian", "US", "EU"].map(x => `<option ${s.size_system === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>` : `<div class="empty" style="padding:16px">No size chart from ${esc(s.name)}${s.qc ? "" : " yet"}.</div>`}</div>`; }).join("") +
+    `<p style="font-size:12px;color:var(--t3)">The call compares bust and waist for each size with our chart and takes the middle answer. Red figures are 3 cm or more off our chart.</p>`;
+  el.querySelectorAll("[data-sys]").forEach(sel => sel.onchange = () => { const s = p.suppliers.find(x => x.name === sel.dataset.sys); s.size_system = sel.value || null; save(); toast("Size system saved"); renderPanel(); });
+}
+function chartTable(rows, ref) {
+  return `<table class="facts num"><thead><tr><th>Size</th><th>Bust</th><th>Waist</th><th>Hip</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td style="color:var(--text);font-weight:700">${r[0]}</td>${[1, 2, 3].map(k => { const d = ref ? r[k] - ref[i][k] : 0; return `<td class="${ref && Math.abs(d) >= 3 ? "diff" : ""}">${r[k]}${ref && d ? ` <small class="miss">(${d > 0 ? "+" : ""}${d})</small>` : ""}</td>`; }).join("")}</tr>`).join("")}</tbody></table>`;
+}
+function tabCost(p, el) {
+  const sups = p.suppliers.filter(s => s.quote !== "Cannot source" && s.quote !== "Quote asked");
+  const best = sups.length ? sups.reduce((a, s) => unitCost(s) < unitCost(a) ? s : a) : null;
+  const headline = best ? (unitCost(best) / p.price * 100) : null;
+  el.innerHTML = `<div class="box"><h4>Cost of goods <span class="sub">target under 28% (green) · 28–30% is close (orange) · 30% and more is not met (red)</span></h4>
+    ${best ? `<div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:6px"><div><div style="font-size:12px;color:var(--t3)">Best COG %</div><div class="${cogCls(headline)}" style="font-size:26px">${headline.toFixed(1)}%</div></div><div><div style="font-size:12px;color:var(--t3)">Cheapest supplier</div><div style="font-size:18px;font-weight:700;margin-top:4px">${esc(best.name)} · $${unitCost(best).toFixed(2)}</div></div><div><div style="font-size:12px;color:var(--t3)">Our price</div><div style="font-size:18px;font-weight:700;margin-top:4px">$${p.price.toFixed(2)}</div></div></div>` : `<div class="empty" style="padding:16px">No supplier price yet.</div>`}</div>
+    ${sups.length ? `<div class="box" style="overflow-x:auto"><h4>COG per variant <span class="sub">supplier price per piece, with the 2-piece price weighed in</span></h4><table class="facts num"><thead><tr><th>Variant</th><th>Our price</th>${sups.map(s => `<th>${esc(s.name)}</th>`).join("")}</tr></thead><tbody>${p.variants.map(v => `<tr><td style="color:var(--text)">${esc(v.name)}</td><td>$${v.price.toFixed(2)}</td>${sups.map(s => { const c = unitCost(s) / v.price * 100; return `<td><span class="${cogCls(c)}">${c.toFixed(1)}%</span> <small class="miss">$${unitCost(s).toFixed(2)}</small></td>`; }).join("")}</tr>`).join("")}</tbody></table></div>` : ""}`;
+}
+function tabQuestions(p, el) {
+  const label = { suggested: "Suggested", sent: "Sent", not_needed: "Not needed", answered: "Answered" };
+  const q = p.questions;
+  el.innerHTML = `<div class="box"><h4>Questions for the suppliers <span class="sub">AI-suggested — approve, reword or skip, then send</span></h4>${q.length ? q.map((x, k) => `<div class="q ${x.state === "not_needed" ? "not" : ""}"><div>${UI.editQ === k ? `<div class="field" style="margin:0"><input id="edQ" value="${esc(x.text)}" maxlength="200" aria-label="Question wording"><button class="sbtn primary" data-save="${k}">Save</button></div>` : `<div class="txt">${esc(x.text)}</div>`}<div style="font-size:11.5px;color:var(--t3);margin-top:2px">${label[x.state]}${x.to.length ? " · to " + x.to.join(", ") : ""}</div></div>
+      <div class="acts">${x.state === "suggested" ? `<button class="sbtn" data-ed="${k}">Edit</button><button class="sbtn" data-skip="${k}">Do not send</button>` : x.state === "not_needed" ? `<button class="sbtn" data-anyway="${k}">Ask anyway</button>` : `<span class="tag good">Sent</span>`}</div>${x.reason && x.state === "not_needed" ? `<div class="why">Not needed: ${esc(x.reason)}</div>` : ""}</div>`).join("") : `<div class="empty" style="padding:16px">Nothing to ask.</div>`}
+    <div class="field"><input id="ownQ" maxlength="200" placeholder="Own question (max 200 characters)"><button class="sbtn" id="addQ">Add</button></div></div>
+    <div style="display:flex;justify-content:flex-end"><button class="sbtn primary big" id="sendQ" ${q.some(x => x.state === "suggested") ? "" : "disabled"}>Send ${q.filter(x => x.state === "suggested").length || ""} questions to the suppliers</button></div>`;
+  el.querySelectorAll("[data-skip]").forEach(b => b.onclick = () => { const x = q[+b.dataset.skip]; x.state = "not_needed"; x.reason = x.reason || "Taken off the supplier's page."; save(); renderPanel(); });
+  el.querySelectorAll("[data-anyway]").forEach(b => b.onclick = () => { q[+b.dataset.anyway].state = "suggested"; save(); renderPanel(); });
+  el.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => { UI.editQ = +b.dataset.ed; renderPanel(); const i = panel.querySelector("#edQ"); i.focus(); i.select(); });
+  el.querySelectorAll("[data-save]").forEach(b => { const go = () => { const v = panel.querySelector("#edQ").value.trim(); if (v) q[+b.dataset.save].text = v; UI.editQ = null; save(); renderPanel(); }; b.onclick = go; panel.querySelector("#edQ").onkeydown = e => { if (e.key === "Enter") go(); }; });
+  el.querySelector("#addQ").onclick = () => { const v = el.querySelector("#ownQ").value.trim(); if (!v) return; q.push({ text: v, reason: null, state: "suggested", to: p.suppliers.filter(s => s.qc).map(s => s.name).slice(0, 2) }); save(); renderPanel(); };
+  el.querySelector("#sendQ").onclick = () => { const n = q.filter(x => x.state === "suggested"); n.forEach(x => x.state = "sent"); p.thread.push({ who: "You", text: `Sent ${n.length} question${n.length > 1 ? "s" : ""} to the suppliers.` }); if (p.stage === "We review QC") setStage(p, "Supplier replies"); save(); renderPanel(); renderMain(); toast(`${n.length} questions sent · moved to Supplier replies`); };
+}
+function tabImages(p, el) {
+  const lab = { requested: "Requested", approved: "Approved", live: "Live" };
+  el.innerHTML = `<div class="box">${gallery(p, "Listing photos", p.listing.images, 0, "Listing")}</div><div class="box"><h4>Image edits <span class="sub">add one only if something is really off</span></h4>${p.edits.length ? p.edits.map((e, k) => `<div class="edit"><span class="tag ${e.state === "live" ? "good" : e.state === "approved" ? "" : "warn"}">${lab[e.state]}</span><span class="grow">${esc(e.text)}</span><span style="font-size:12px;color:var(--t3)">${esc(e.by)}</span>${e.state === "requested" ? `<button class="sbtn" data-ap="${k}">Approve</button>` : e.state === "approved" ? `<button class="sbtn" data-tb="${k}">Take back</button>` : ""}</div>`).join("") : `<div class="empty" style="padding:14px">No image edits.</div>`}
+    <div class="field"><input id="newEdit" placeholder="Add an edit, e.g. remove the belt in photo 3"><button class="sbtn" id="addEdit">Add</button></div></div>`;
+  el.querySelectorAll("[data-ap]").forEach(b => b.onclick = () => { p.edits[+b.dataset.ap].state = "approved"; save(); renderPanel(); toast("Approved — the lister will pick it up"); });
+  el.querySelectorAll("[data-tb]").forEach(b => b.onclick = () => { p.edits[+b.dataset.tb].state = "requested"; save(); renderPanel(); });
+  el.querySelector("#addEdit").onclick = () => { const v = el.querySelector("#newEdit").value.trim(); if (!v) return; p.edits.push({ text: v, by: "You", state: "requested" }); save(); renderPanel(); };
+  el.querySelectorAll("[data-lb]").forEach(b => b.onclick = () => openLightbox(p, +b.dataset.lb, b.dataset.cap, el));
+}
+function tabNotes(p, el) {
+  el.innerHTML = `<div class="box"><h4>Notes <span class="sub">say what we are waiting on</span></h4>${p.notes.map((n, k) => `<div class="note"><div>${esc(n.text)}<small>${esc(n.by)} · ${fmtDate(n.at)}</small></div><button class="ibtn" style="width:28px;height:28px" data-dn="${k}" title="Delete this note">✕</button></div>`).join("") || `<div class="empty" style="padding:12px">No notes.</div>`}
+    <div class="field"><input id="newNote" placeholder="Leave a note: a question, something unclear, anything blocking this product"><button class="sbtn" id="addNote">Add</button></div></div>
+    <div class="box"><h4>Slack thread <span class="sub">#qc-${p.id.toLowerCase()} · demo, nothing is really sent</span></h4>${p.thread.map(m => `<div class="msg"><span class="avatar" style="width:30px;height:30px;background:${AV[m.who] || "var(--t3)"}">${esc(m.who[0])}</span><div><div class="who">${esc(m.who)}</div><div>${esc(m.text)}</div></div></div>`).join("") || `<div class="empty" style="padding:12px">No messages yet.</div>`}
+    <div class="field"><input id="reply" placeholder="Reply in this thread"><button class="sbtn primary" id="send">Send</button></div></div>`;
+  el.querySelectorAll("[data-dn]").forEach(b => b.onclick = () => { p.notes.splice(+b.dataset.dn, 1); save(); renderPanel(); });
+  el.querySelector("#addNote").onclick = () => { const v = el.querySelector("#newNote").value.trim(); if (!v) return; p.notes.push({ by: "You", text: v, at: D.as_of }); save(); renderPanel(); };
+  const send = () => { const v = el.querySelector("#reply").value.trim(); if (!v) return; p.thread.push({ who: "You", text: v }); save(); renderPanel(); toast("Demo: the message stays in this browser"); };
+  el.querySelector("#send").onclick = send; el.querySelector("#reply").onkeydown = e => { if (e.key === "Enter") send(); };
+}
+function renderFooter(p, el) {
+  const ok = p.suppliers.filter(s => s.qc);
+  if (p.stage === "Supplier does QC") {
+    el.innerHTML = `<span style="color:var(--t3);font-size:13px">Waiting for the suppliers to send their QC.</span><span class="grow"></span><button class="sbtn big" id="remind">Remind suppliers</button><button class="sbtn big" id="qcIn">Mark QC as received</button>`;
+    el.querySelector("#remind").onclick = () => toast("Demo: reminder not really sent");
+    el.querySelector("#qcIn").onclick = () => { p.suppliers.forEach(s => { if (s.quote !== "Cannot source") { s.qc = true; s.photos = s.photos || 4; s.quote = "Quote in"; } }); setStage(p, "We review QC", "QC received · moved to We review QC"); renderPanel(); renderMain(); };
+    return;
+  }
+  el.innerHTML = `<div><div style="font-size:11px;color:var(--t3);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">Pick supplier &amp; QC status</div><div class="pickers">${p.suppliers.map(s => `<button class="pick ${p.fulfiller === s.name ? "on" : ""}" data-f="${s.name}" ${s.qc ? "" : "disabled"}><b>${esc(s.name)}</b><small>${s.qc ? "$" + unitCost(s).toFixed(2) + " · " + (unitCost(s) / p.price * 100).toFixed(0) + "% COG" : "no QC"}</small></button>`).join("")}</div></div>
+    <span class="grow"></span>
+    <div class="verdict"><button class="p ${p.decision === "Passed" ? "on" : ""}" id="pass">✓ Passed</button><button class="f ${p.decision === "Failed" ? "on" : ""}" id="fail">✕ Failed</button></div>
+    <button class="sbtn big" id="requote">Ask for requote</button>
+    <button class="sbtn good big" id="done" ${p.decision && (p.decision === "Failed" || p.fulfiller) ? "" : "disabled"}>${p.stage === "Done" ? "Saved" : "Save &amp; set Done"}</button>`;
+  el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { p.fulfiller = p.fulfiller === b.dataset.f ? null : b.dataset.f; if (p.fulfiller && !p.decision) p.decision = "Passed"; save(); renderPanel(); renderMain(); });
+  el.querySelector("#pass").onclick = () => { p.decision = p.decision === "Passed" ? null : "Passed"; if (p.decision === "Passed" && !p.fulfiller && ok.length) p.fulfiller = ok.reduce((a, s) => unitCost(s) < unitCost(a) ? s : a).name; save(); renderPanel(); };
+  el.querySelector("#fail").onclick = () => { p.decision = p.decision === "Failed" ? null : "Failed"; if (p.decision === "Failed") p.fulfiller = null; save(); renderPanel(); renderMain(); };
+  el.querySelector("#requote").onclick = () => { const s = ok[0] || p.suppliers[0]; s.quote = "Re-quote · low quality"; p.thread.push({ who: "You", text: `Better quality needed. Quote request to ${s.name}: please send real photos and your price for 1 and 2 pieces.` }); save(); renderPanel(); renderMain(); toast("Re-quote requested from " + s.name); };
+  el.querySelector("#done").onclick = () => { if (p.stage === "Done") return; setStage(p, "Done", p.decision === "Failed" ? "Saved as failed · Done" : `Saved · ${p.fulfiller} fulfils it · Done`); step(1); if (cur() === p) renderPanel(); renderMain(); };
+}
+
+// ---------- lightbox ----------
+let LB = null;
+function openLightbox(p, n, cap, scope) {
+  const tiles = [...scope.querySelectorAll("[data-lb]")].map(b => [+b.dataset.lb, b.dataset.cap]);
+  LB = { p, tiles, i: tiles.findIndex(t => t[0] === n) }; drawLB(); document.getElementById("lightbox").classList.add("show");
+}
+function drawLB() { const [n, cap] = LB.tiles[LB.i]; document.getElementById("lbImg").innerHTML = art(LB.p, n); document.getElementById("lbCap").textContent = cap + `  (${LB.i + 1}/${LB.tiles.length})`; }
+document.getElementById("lbPrev").onclick = e => { e.stopPropagation(); LB.i = (LB.i - 1 + LB.tiles.length) % LB.tiles.length; drawLB(); };
+document.getElementById("lbNext").onclick = e => { e.stopPropagation(); LB.i = (LB.i + 1) % LB.tiles.length; drawLB(); };
+document.getElementById("lightbox").onclick = () => { document.getElementById("lightbox").classList.remove("show"); LB = null; };
+
+// ---------- global wiring ----------
+function render() { renderSide(); renderMain(); }
+scrim.onclick = closePanel;
+document.getElementById("q").oninput = e => { UI.q = e.target.value; UI.limit = 40; renderMain(); };
+document.querySelectorAll("#viewSeg button").forEach(b => b.onclick = () => { UI.view = b.dataset.v; UI.portal = false; render(); });
+document.getElementById("menuBtn").onclick = () => document.getElementById("side").classList.toggle("show");
+document.getElementById("navPortal").onclick = () => { UI.portal = true; UI.view = "list"; document.getElementById("side").classList.remove("show"); render(); };
+const sheet = id => { document.querySelectorAll(".sheet").forEach(s => s.classList.toggle("show", s.id === id && !s.classList.contains("show"))); };
+document.getElementById("navNotes").onclick = () => sheet("notepad");
+document.getElementById("navHelp").onclick = () => sheet("help");
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => document.getElementById(b.dataset.close).classList.remove("show"));
+const pad = document.getElementById("padText");
+try { pad.value = localStorage.getItem("qc-demo-pad") || ""; } catch (e) {}
+pad.oninput = () => { try { localStorage.setItem("qc-demo-pad", pad.value); } catch (e) {} };
+document.getElementById("resetDemo").onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} P = structuredClone(D.products); closePanel(); render(); toast("Demo reset to the original data"); };
+function setTheme() { const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; document.documentElement.dataset.theme = dark ? "light" : "dark"; try { localStorage.setItem("qc-demo-theme", document.documentElement.dataset.theme); } catch (e) {} }
+try { const t = localStorage.getItem("qc-demo-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+document.getElementById("themeBtn").onclick = setTheme;
+addEventListener("keydown", e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if (e.key === "Escape") { if (LB) { document.getElementById("lightbox").classList.remove("show"); LB = null; } else if (UI.open) closePanel(); else document.querySelectorAll(".sheet").forEach(s => s.classList.remove("show")); return; }
+  if (typing) return;
+  if (e.key === "/") { e.preventDefault(); document.getElementById("q").focus(); }
+  if (LB && e.key === "ArrowRight") document.getElementById("lbNext").click();
+  else if (LB && e.key === "ArrowLeft") document.getElementById("lbPrev").click();
+  else if (UI.open && e.key === "ArrowRight") step(1);
+  else if (UI.open && e.key === "ArrowLeft") step(-1);
+});
+render();
+</script>
+</body>
+</html>

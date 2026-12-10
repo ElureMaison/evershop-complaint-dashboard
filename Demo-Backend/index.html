@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Back Office &mdash; Northfield Collective (Demo)</title>
+<meta name="description" content="Interactive demo of an e-commerce back office: KPI scorecard, returns, refunds, chargebacks and a monthly business review with Pareto and root-cause analysis. Sample data only.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 48 48%27%3E%3Crect width=%2748%27 height=%2748%27 rx=%2711%27 fill=%27%2313294B%27/%3E%3Cpath d=%27M14 37V18l20 19V18%27 fill=%27none%27 stroke=%27white%27 stroke-width=%274.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M34 5.5l1.6 3.9 3.9 1.6-3.9 1.6L34 16.5l-1.6-3.9-3.9-1.6 3.9-1.6z%27 fill=%27%23C8A13A%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap">
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#fff; --ink:#111827; --ink2:#374151; --soft:#6b7280; --faint:#9ca3af;
+  --line:#e6e8ec; --line2:#f0f1f4;
+  --navy:#13294B; --accent:#3557c8; --accent-soft:#eef2fd;
+  --ok:#11845b; --ok-soft:#e8f6ef; --warn:#b26a00; --warn-soft:#fdf3e2; --bad:#c23b31; --bad-soft:#fcebea;
+  --c1:#3557c8; --c2:#7aa2f7; --c3:#c7d4f5;
+  --r:12px; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;color:inherit}
+.banner{background:var(--navy);color:#dfe6f7;text-align:center;font-size:11.5px;font-weight:500;letter-spacing:.02em;padding:7px 16px}
+.banner b{color:#fff}
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:calc(100vh - 32px)}
+@media(max-width:900px){.shell{grid-template-columns:1fr}.side{position:static!important;height:auto!important}}
+/* sidebar */
+.side{background:#fff;border-right:1px solid var(--line);padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.logo{display:flex;gap:10px;align-items:center;padding:0 8px 18px}
+.logo .mk{width:34px;height:34px;border-radius:9px;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700}
+.logo .t{font-weight:700;font-size:14px;line-height:1.2}.logo .s{font-size:11.5px;color:var(--soft)}
+.nav{display:flex;align-items:center;gap:10px;border:0;background:none;text-align:left;padding:9px 10px;border-radius:8px;font-weight:500;color:var(--ink2);width:100%}
+.nav svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
+.nav:hover{background:var(--line2)}
+.nav.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.nav .badge{margin-left:auto;font:600 10.5px var(--mono);background:var(--bad-soft);color:var(--bad);padding:1px 7px;border-radius:20px}
+.navsep{font:600 10px var(--mono);letter-spacing:.1em;color:var(--faint);text-transform:uppercase;padding:14px 10px 4px}
+.side .foot{margin-top:auto;font-size:11.5px;color:var(--soft);padding:10px}
+.side .foot a{color:var(--accent);text-decoration:none}
+/* main */
+main{min-width:0;padding:22px 28px 40px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.top h1{margin:0;font-size:21px;letter-spacing:-.01em}
+.top .sub{color:var(--soft);font-size:13px;margin-top:2px}
+.ctrls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input[type=text]{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;color:var(--ink)}
+select:focus,input:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.btn{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;color:var(--ink2)}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.btn.pri:hover{background:#2a48ad;color:#fff}
+.btn.okb{background:var(--ok);border-color:var(--ok);color:#fff}.btn.badb{color:var(--bad);border-color:#f0c6c2}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.card h2{font-size:13.5px;margin:0;font-weight:600}
+.card .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line2)}
+.card .hd .note{font-size:12px;color:var(--soft)}
+.card .bd{padding:16px 18px}
+.grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin-top:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+@media(max-width:1200px){.grid2,.grid3{grid-template-columns:1fr}}
+/* KPI scorecard */
+.kgroup{margin-top:18px}
+.kgroup h3{font:600 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--soft);margin:0 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+@media(min-width:1280px){.kpis{grid-template-columns:repeat(6,1fr)}}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px 10px;position:relative;overflow:hidden}
+.kpi .l{font-size:12px;white-space:nowrap;color:var(--soft);display:flex;justify-content:space-between;gap:6px}
+.kpi .v{font-size:21px;font-weight:600;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:11.5px;margin-top:1px;font-variant-numeric:tabular-nums}
+.kpi .tg{font:500 10.5px var(--mono);color:var(--faint)}
+.kpi svg.sp{position:absolute;right:10px;bottom:10px;width:64px;height:22px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none;margin-top:5px}
+.dot.g{background:var(--ok)}.dot.a{background:#e2a33b}.dot.r{background:var(--bad)}.dot.n{background:var(--line)}
+.up{color:var(--ok)}.dn{color:var(--bad)}.flat{color:var(--soft)}
+/* charts */
+svg text{font-family:'Inter',sans-serif}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--soft);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.tip{position:fixed;pointer-events:none;background:#111827;color:#fff;font-size:12px;padding:6px 9px;border-radius:7px;opacity:0;transition:opacity .1s;z-index:50;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:5px 11px;font-size:12px;font-weight:600;color:var(--soft)}
+.seg button.on{background:var(--accent-soft);color:var(--accent)}
+/* insights */
+.ins{margin:0;padding:0;list-style:none}
+.ins li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line2);font-size:13px;color:var(--ink2)}
+.ins li:last-child{border:0}
+.ins b{color:var(--ink)}
+/* work queues */
+.wq{display:grid;grid-template-columns:minmax(340px,430px) 1fr;gap:16px;align-items:start}
+@media(max-width:1100px){.wq{grid-template-columns:1fr}}
+.qbar{padding:14px 14px 10px;border-bottom:1px solid var(--line2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:12px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--soft);padding:4px 10px;border-radius:20px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip span{font-family:var(--mono);font-weight:500;opacity:.7;margin-left:3px}
+.rows{max-height:calc(100vh - 290px);min-height:300px;overflow:auto}
+.row{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line2);background:#fff;padding:11px 14px;border-left:3px solid transparent}
+.row:hover{background:#fafbfd}
+.row.sel{background:var(--accent-soft);border-left-color:var(--accent)}
+.row .a1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.row .id{font:600 12.5px var(--mono)}
+.row .m{font-size:11.5px;color:var(--soft)}
+.row .p{font-size:13px;margin-top:2px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;margin-top:5px;margin-right:4px}
+.p-neu{background:#f1f3f6;color:var(--ink2)}.p-blue{background:var(--accent-soft);color:var(--accent)}
+.p-ok{background:var(--ok-soft);color:var(--ok)}.p-warn{background:var(--warn-soft);color:var(--warn)}.p-bad{background:var(--bad-soft);color:var(--bad)}
+.empty{padding:80px 20px;text-align:center;color:var(--soft)}
+.dh{padding:18px 22px;border-bottom:1px solid var(--line2);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dh h2{font-size:18px;margin:0}
+.dh .m{color:var(--soft);font-size:13px;margin-top:2px}
+.cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border-bottom:1px solid var(--line2)}
+.cell{padding:12px 22px;border-right:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+.cell .k{font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--soft)}
+.cell .v{font-size:13.5px;margin-top:2px;word-break:break-word}
+.sec{padding:16px 22px;border-bottom:1px solid var(--line2)}
+.sec:last-child{border:0}
+.sec h3{margin:0 0 10px;font:600 10.5px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--soft)}
+.steps{display:flex;gap:0;margin:4px 0}
+.step{flex:1;text-align:center;font-size:11.5px;color:var(--faint);position:relative;padding-top:20px}
+.step:before{content:"";position:absolute;top:6px;left:0;right:0;height:2px;background:var(--line)}
+.step:after{content:"";position:absolute;top:1px;left:50%;margin-left:-6px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--line)}
+.step.done{color:var(--ink2)}.step.done:before{background:var(--accent)}.step.done:after{background:var(--accent);border-color:var(--accent)}
+.step.cur{color:var(--accent);font-weight:600}.step.cur:after{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.draft{background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:13px 15px;white-space:pre-wrap;font-size:13px;line-height:1.6;color:var(--ink2)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;padding:14px 22px;background:#fcfcfd;border-top:1px solid var(--line2);border-radius:0 0 var(--r) var(--r)}
+.ladder{display:flex;gap:6px;flex-wrap:wrap}
+.rung{border:1px solid var(--line);border-radius:8px;padding:7px 12px;font:600 13px var(--mono);color:var(--faint);background:#fff}
+.rung.off{color:var(--ink2);border-color:#c9d3ee;background:var(--accent-soft)}
+.rung.acc{background:var(--accent);border-color:var(--accent);color:#fff}
+.rung.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.ev{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:13px;border-bottom:1px dashed var(--line2)}
+.ev:last-child{border:0}
+.ev input{width:16px;height:16px;accent-color:var(--accent)}
+.meter{height:8px;background:var(--line2);border-radius:20px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:20px}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{font:600 10.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--soft);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+table.t td{padding:8px 10px;border-bottom:1px solid var(--line2);font-variant-numeric:tabular-nums}
+table.t td.n,table.t th.n{text-align:right}
+table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#fafbfd}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:9px 16px;border-radius:9px;font-size:13px;opacity:0;transition:.2s;z-index:60}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------------- report (document) ---------------- */
+.doc{max-width:900px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 2px rgba(17,24,39,.04),0 12px 32px -12px rgba(17,24,39,.12);padding:56px 64px;color:var(--ink2)}
+.doc .kick{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.doc h1{font-family:'Source Serif 4',Georgia,serif;font-size:28px;line-height:1.15;color:var(--ink);margin:8px 0 6px;letter-spacing:-.01em}
+.doc .meta{display:flex;gap:22px;flex-wrap:wrap;font-size:12px;color:var(--soft);padding-bottom:22px;border-bottom:2px solid var(--ink);margin-bottom:26px}
+.doc .meta b{color:var(--ink);font-weight:600}
+.doc h2{font-family:'Source Serif 4',Georgia,serif;font-size:20px;color:var(--ink);margin:34px 0 4px;display:flex;gap:10px;align-items:baseline}
+.doc h2 .no{font:600 12px var(--mono);color:var(--accent)}
+.doc h4{font-size:13px;color:var(--ink);margin:18px 0 6px}
+.doc p{margin:8px 0;font-size:13.5px;line-height:1.65}
+.doc .lead{font-size:14.5px;color:var(--ink)}
+.doc .callout{border-left:3px solid var(--accent);background:#f7f9fe;padding:12px 16px;margin:14px 0;font-size:13.5px}
+.doc .callout.redc{border-color:var(--bad);background:#fdf6f5}
+.doc ul{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.65}
+.doc .hl{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line);border-radius:8px;margin:18px 0}
+.doc .hl>div{padding:12px 14px;border-right:1px solid var(--line)}
+.doc .hl>div:last-child{border:0}
+.doc .hl .k{font-size:11.5px;color:var(--soft)}.doc .hl .v{font-size:20px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.doc table.t{font-size:12.5px;margin:10px 0}
+.doc table.t td{padding:6px 8px}.doc table.t th{padding:7px 8px}
+.doc .grp td{background:#f7f8fa;font:600 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.doc .hl6{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:8px;margin:18px 0 6px}
+.doc .hl6>div{padding:12px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.doc .hl6>div:nth-child(3n){border-right:0}.doc .hl6>div:nth-child(n+4){border-bottom:0}
+.doc .hl6 .k{font-size:12px;color:var(--ink2);font-weight:600}.doc .hl6 .v{font-size:22px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;margin:2px 0}
+.doc .hl6 .s{font-size:11px;color:var(--soft);margin-top:2px}
+.doc table.bc td{vertical-align:top;padding-top:8px;padding-bottom:8px}.doc .sub{font-size:11.5px;color:var(--soft);margin-top:2px;font-weight:400}
+.doc tr.tot td{border-top:2px solid var(--ink);border-bottom:0;background:#f7f9fe}
+.doc .small{font-size:12.5px;color:#4b5563}
+.doc .fig{margin:12px 0 4px}.doc .cap{font-size:11.5px;color:var(--soft);margin-top:4px}
+.doc .why{counter-reset:w;margin:8px 0;padding:0;list-style:none}
+.doc .why li{counter-increment:w;display:grid;grid-template-columns:62px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line2);font-size:13px}
+.doc .why li:before{content:"Why " counter(w);font:600 11px var(--mono);color:var(--accent);padding-top:2px}
+.doc .why li.root:before{content:"Root";color:var(--bad)}
+.doc .sig{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px;font-size:12px;color:var(--soft)}
+.doc .sig div{border-top:1px solid var(--ink2);padding-top:6px}
+.doc .foot{margin-top:30px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--faint);display:flex;justify-content:space-between}
+.rag{font:600 10.5px var(--mono);padding:2px 7px;border-radius:4px;white-space:nowrap}
+.rag.g{background:var(--ok-soft);color:var(--ok)}.rag.a{background:var(--warn-soft);color:var(--warn)}.rag.r{background:var(--bad-soft);color:var(--bad)}
+.pb{break-before:page}
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  body{background:#fff}
+  .banner,.side,.top .ctrls,.noprint,.toast{display:none!important}
+  .shell{display:block}
+  main{padding:0}
+  .top{margin-bottom:0}.top h1,.top .sub{display:none}
+  .doc{border:0;box-shadow:none;padding:0;max-width:none}
+  .doc h2,.doc h4,.doc tr,.doc .fig,.doc .callout,.doc .hl,.doc .why li{break-inside:avoid}
+  .doc .fig svg{max-height:62mm}
+  .doc table.t td{padding:4px 8px}.doc table.t th{padding:5px 8px}
+  .doc .meta{gap:4px 18px;padding-bottom:12px;margin-bottom:14px}
+  .doc h1{font-size:25px;margin:6px 0 4px}
+  .doc .lead{font-size:13.5px;margin:4px 0}
+  .doc .hl6{margin:12px 0 4px}.doc .hl6>div{padding:8px 14px}.doc .hl6 .v{font-size:19px;margin:0}
+  .doc table.bc td{padding-top:5px;padding-bottom:5px}
+  .doc .callout{margin:10px 0;padding:9px 14px}
+  .doc h4{margin:12px 0 4px}
+  .doc h2{margin-top:22px}
+  .doc h2,.doc h4{break-after:avoid}
+}
+
+/* ---------------- report as fixed A4 pages ---------------- */
+.pages{display:flex;flex-direction:column;align-items:center;gap:22px;padding-bottom:20px}
+.pg{width:210mm;height:297mm;background:#fff;position:relative;overflow:hidden;box-shadow:0 1px 3px rgba(19,41,75,.08),0 14px 34px -14px rgba(19,41,75,.25);color:#1B2433;font-size:9.6pt;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wm{display:inline-flex;align-items:center;gap:9px}.wm b{display:block;font-size:12.5px;letter-spacing:.2em;color:#13294B;line-height:1.1}.wm i{display:block;font-style:normal;font-size:8.5px;letter-spacing:.42em;color:#2E7D5B;font-weight:600}
+.wm.inv b{color:#fff}.wm.inv i{color:#C8A13A}
+.ph{height:20mm;padding:0 16mm;display:flex;align-items:center;justify-content:space-between;border-bottom:2.5px solid #13294B;position:relative}
+.ph:after{content:"";position:absolute;left:16mm;bottom:-5px;width:28mm;height:2.5px;background:#C8A13A}
+.ph-r{text-align:right;font-size:8pt;color:#6B7383;line-height:1.35}.ph-r b{color:#13294B}
+.pt{display:flex;gap:12px;align-items:center;padding:7mm 16mm 4mm}
+.pno{background:#13294B;color:#fff;font-weight:700;font-size:11pt;width:30px;height:30px;border-radius:6px;display:grid;place-items:center;flex:none}
+.pt h3{margin:0;font-size:16pt;color:#13294B;letter-spacing:-.01em;line-height:1.15}.psub{font-size:9pt;color:#6B7383;margin-top:2px}
+.pb2{padding:0 16mm}
+.pf{position:absolute;left:16mm;right:16mm;bottom:9mm;display:flex;justify-content:space-between;border-top:1px solid #E3E6EC;padding-top:5px;font-size:7.5pt;color:#8A92A0}
+.pg h5{font-size:9pt;text-transform:uppercase;letter-spacing:.06em;color:#13294B;margin:10px 0 6px;font-weight:700}
+.kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kgrid.k4{grid-template-columns:repeat(4,1fr)}
+.kc{border:1px solid #E3E6EC;border-top:3px solid #13294B;border-radius:5px;padding:8px 11px 7px;position:relative;min-height:64px}
+.kl{font-size:8pt;color:#6B7383;font-weight:600;display:flex;justify-content:space-between}.kv{font-size:17pt;font-weight:700;color:#13294B;letter-spacing:-.02em;line-height:1.25}
+.kd{font-size:8pt}.kt{font-size:7.5pt;color:#8A92A0}.kc svg.sp{position:absolute;right:9px;bottom:9px;width:58px;height:20px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px}
+.km{margin:0;padding-left:16px}.km li{margin:0 0 7px;font-size:9.2pt}
+.decision{display:grid;grid-template-columns:1.6fr 1fr 1fr;align-items:center;background:#13294B;color:#fff;border-radius:6px;padding:12px 16px;margin-top:12px;border-left:5px solid #C8A13A}
+.dk{font-size:7.5pt;letter-spacing:.12em;text-transform:uppercase;color:#C8A13A;font-weight:700}.dv{font-size:10.5pt;font-weight:600;margin-top:2px}
+.dnum{text-align:right}.dnum b{display:block;font-size:15pt}.dnum span{font-size:7.5pt;color:#C9D3E3}
+table.rt{width:100%;border-collapse:collapse;font-size:8.6pt}
+table.rt th{background:#13294B;color:#fff;font-weight:600;text-align:left;padding:5px 8px;font-size:8pt}
+table.rt td{padding:4.2px 8px;border-bottom:1px solid #E9ECF1;vertical-align:top;font-variant-numeric:tabular-nums}
+table.rt tbody tr:nth-child(even) td{background:#FAFBFC}
+table.rt .n{text-align:right}table.rt .mut{color:#6B7383}table.rt .nw{white-space:nowrap}
+table.rt tr.grp td{background:#F5F2EA!important;color:#13294B;font-weight:700;font-size:7.8pt;text-transform:uppercase;letter-spacing:.06em;padding:4px 8px}
+table.rt tr.tot td{background:#EEF1F6!important;font-weight:700;border-top:2px solid #13294B}
+table.rt .sub{font-size:7.8pt;color:#6B7383;font-weight:400}
+table.sc td{padding:3.6px 8px}
+.fig{margin:2px 0}.legend2{display:flex;gap:14px;font-size:8pt;color:#6B7383}.legend2 i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.insight{background:#F5F2EA;border-left:4px solid #C8A13A;padding:8px 12px;font-size:9pt;margin-top:6px}
+.rca{border:1px solid #E3E6EC;border-radius:6px;padding:10px 12px;margin-top:10px}
+.rca-h{font-weight:700;color:#13294B;font-size:10.5pt;display:flex;gap:8px;align-items:center}.rca-h span{background:#2E7D5B;color:#fff;font-size:8pt;padding:1px 6px;border-radius:4px}
+.rca-p{font-size:9pt;margin:5px 0 7px}
+.chain{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
+.chain .w{font-size:8pt;padding:7px 8px 7px 10px;background:#F2F5F9;position:relative;margin-right:8px;border-radius:4px;line-height:1.4}
+.chain .w:not(:last-child):after{content:"";position:absolute;right:-8px;top:50%;margin-top:-6px;border:6px solid transparent;border-left-color:#C9D3E3}
+.chain .w em{display:block;font-style:normal;font-weight:700;color:#13294B;font-size:7.5pt;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.chain .w.root{background:#13294B;color:#fff;margin-right:0}.chain .w.root em{color:#C8A13A}
+.fish{margin-top:8px}
+.small{font-size:8.6pt;color:#4B5363}.defs{padding-left:15px;margin:0}.defs li{margin-bottom:4px}
+.sig{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:22px}.sig div{border-top:1px solid #1B2433;padding-top:5px;font-size:8.6pt}.sig span{display:block;font-size:7.5pt;color:#6B7383;text-transform:uppercase;letter-spacing:.06em}
+/* cover */
+.cover .cv-top{background:#13294B;height:150mm;padding:20mm 18mm;position:relative;color:#fff;overflow:hidden}
+.cv-lines{position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 2px,transparent 2px 14px)}
+.cover .cv-top:after{content:"";position:absolute;right:-40mm;top:-30mm;width:120mm;height:120mm;border-radius:50%;border:16mm solid rgba(200,161,58,.12)}
+.cv-kick{margin-top:38mm;font-size:10pt;letter-spacing:.24em;text-transform:uppercase;color:#C8A13A;font-weight:700;position:relative}
+.cv-title{font-size:34pt;font-weight:700;line-height:1.08;margin-top:6px;letter-spacing:-.02em;position:relative}
+.cv-period{font-size:15pt;margin-top:12px;color:#C9D3E3;position:relative}
+.cv-bar{display:grid;grid-template-columns:2fr 1fr;height:3mm}.cv-bar i{display:block}
+.cv-body{padding:10mm 18mm}
+.cv-stats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #E3E6EC;border-radius:6px}
+.cv-stats div{padding:10px 14px;border-right:1px solid #E3E6EC}.cv-stats div:last-child{border:0}
+.cv-stats b{display:block;font-size:18pt;color:#13294B}.cv-stats span{font-size:8pt;color:#6B7383}
+.cv-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;margin-top:9mm}
+.cv-info{border-collapse:collapse;font-size:9pt;width:100%}.cv-info th{text-align:left;color:#6B7383;font-weight:500;padding:5px 10px 5px 0;white-space:nowrap;vertical-align:top}.cv-info td{padding:5px 0;border-bottom:1px solid #EEF0F3;color:#1B2433;font-weight:500}
+.toc ol{list-style:none;margin:0;padding:0}.toc li{display:flex;gap:10px;padding:5px 0;border-bottom:1px dotted #C9D3E3;font-size:9pt}.toc li span{color:#2E7D5B;font-weight:700;width:18px}.toc li em{margin-left:auto;font-style:normal;color:#6B7383}
+.cv-foot{position:absolute;bottom:9mm;left:18mm;right:18mm;font-size:7.5pt;color:#8A92A0;border-top:1px solid #E3E6EC;padding-top:5px}
+@media print{
+  @page{size:A4;margin:0}
+  .pages{gap:0;padding:0;display:block}
+  .pg{box-shadow:none;break-after:page;page-break-after:always;margin:0}
+  .pg:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+</head>
+<body>
+<div class="banner"><b>Portfolio demo</b> &middot; Northfield Collective, its stores, products, customers and every figure below are invented sample data</div>
+<div class="shell">
+  <aside class="side">
+    <div class="logo"><svg width="34" height="34" viewBox="0 0 48 48"><rect width="48" height="48" rx="11" fill="#13294B"/><path d="M14 37V18l20 19V18" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 5.5l1.6 3.9 3.9 1.6-3.9 1.6L34 16.5l-1.6-3.9-3.9-1.6 3.9-1.6z" fill="#C8A13A"/></svg><div><div class="t">Northfield Collective</div><div class="s">Back office</div></div></div>
+    <div class="navsep">Insight</div>
+    <button class="nav" data-tab="overview"><svg viewBox="0 0 24 24"><path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/></svg>KPI overview</button>
+    <button class="nav" data-tab="report"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Monthly report</button>
+    <div class="navsep">Work queues</div>
+    <button class="nav" data-tab="returns"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Returns<span class="badge" id="b-returns"></span></button>
+    <button class="nav" data-tab="refunds"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/></svg>Refunds</button>
+    <button class="nav" data-tab="chargebacks"><svg viewBox="0 0 24 24"><path d="M12 3 3 7v5c0 5 4 8 9 9 5-1 9-4 9-9V7z"/><path d="M12 8v5M12 16h.01"/></svg>Chargebacks<span class="badge" id="b-cb"></span></button>
+    <div class="foot">A rebuild of back-office tools I built, on invented data.<br>Rona Shella Cacao &middot; <a href="/">portfolio</a><br><button class="btn" id="reset" style="margin-top:10px;font-size:12px;padding:5px 10px">Reset demo</button></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+const D = window.DATA, KEY = 'backoffice-demo-v1';
+let S = Object.assign({tab:'overview', month:'2025-11', store:'All', sel:{}, q:{}, f:{}, paretoBy:'product'}, {});
+let saved = JSON.parse(localStorage.getItem(KEY) || '{}'); saved.ret ||= {}; saved.ref ||= {}; saved.cb ||= {}; saved.ev ||= {};
+const persist = () => localStorage.setItem(KEY, JSON.stringify(saved));
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money = (n, d=0) => '$' + Number(n).toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+const pct = (n, d=1) => (n*100).toFixed(d) + '%';
+const num = n => Number(n).toLocaleString('en-US');
+const MONTHS = ['2025-09','2025-10','2025-11'];
+const mName = m => new Date(m + '-15').toLocaleString('en-US', {month:'long', year:'numeric'});
+const mShort = m => new Date(m + '-15').toLocaleString('en-US', {month:'short'});
+const prevM = m => MONTHS[MONTHS.indexOf(m) - 1];
+const fdate = s => s ? new Date(s + 'T12:00').toLocaleDateString('en-US', {month:'short', day:'numeric'}) : '—';
+const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
+const TODAY = D.asOf;
+function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1800); }
+const tip = $('#tip');
+document.addEventListener('mousemove', e => { tip.style.left = (e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; });
+document.addEventListener('mouseover', e => { const t = e.target.closest('[data-tip]'); if (t){ tip.innerHTML = t.dataset.tip; tip.style.opacity = 1; } else tip.style.opacity = 0; });
+
+// ---------------- effective records (demo actions override the generated status)
+const retStatus = r => saved.ret[r.id] || r.status;
+const cbStatus = c => saved.cb[c.id] || c.status;
+const evOf = c => Object.assign({}, c.evidence, saved.ev[c.id] || {});
+const inStore = x => S.store === 'All' || x.store === S.store;
+
+// ---------------- KPI engine
+const RET_LABEL = 8.5; // average prepaid return label cost
+function kpis(m, store = S.store){
+  const st = x => store === 'All' || x.store === store;
+  const dy = D.daily.filter(x => x.date.startsWith(m) && st(x));
+  const sum = k => dy.reduce((a, x) => a + x[k], 0);
+  const R = D.returns.filter(x => x.requested.startsWith(m) && st(x));
+  const F = D.refunds.filter(x => x.date.startsWith(m) && st(x));
+  const C = D.chargebacks.filter(x => x.opened.startsWith(m) && st(x));
+  const orders = sum('orders'), rev = sum('revenue'), ad = sum('adSpend');
+  const retRefund = R.reduce((a, r) => a + (retStatus(r) === 'Refunded' ? r.value : 0), 0);
+  const refundAmt = F.reduce((a, r) => a + r.amount, 0);
+  const refundsTotal = retRefund + refundAmt;
+  const resolved = R.filter(r => r.resolved);
+  const m90 = MONTHS.slice(Math.max(0, MONTHS.indexOf(m) - 2), MONTHS.indexOf(m) + 1);
+  const cbClosed = D.chargebacks.filter(c => st(c) && m90.includes(c.opened.slice(0, 7)) && ['Won','Lost'].includes(cbStatus(c)));
+  const fault = F.filter(r => r.supplierFault);
+  const lost = C.filter(c => ['Lost','Accepted'].includes(cbStatus(c))).reduce((a, c) => a + c.amount + c.fee, 0);
+  return {
+    orders, revenue: rev, aov: rev / orders, sessions: sum('sessions'), conv: orders / sum('sessions'),
+    units: sum('units'), upo: sum('units') / orders,
+    netRevenue: rev - refundsTotal, gm: (rev - refundsTotal - sum('cogs')) / rev,
+    contribution: (rev - refundsTotal - sum('cogs') - sum('shipCost') - ad - lost - R.length * RET_LABEL) / rev,
+    roas: rev / ad, cac: ad / sum('newCustomers'), repeat: 1 - sum('newCustomers') / orders,
+    returns: R.length, returnRate: R.length / orders, refundsTotal, refundRate: refundsTotal / rev,
+    refundCount: F.length + R.filter(r => retStatus(r) === 'Refunded').length,
+    costOfReturns: refundsTotal + R.length * RET_LABEL,
+    resolveDays: resolved.length ? resolved.reduce((a, r) => a + daysBetween(r.requested, r.resolved), 0) / resolved.length : 0,
+    offLadder: F.length ? F.filter(r => r.offLadder).length / F.length : 0,
+    fullRefund: F.length ? F.filter(r => r.accepted === 100).length / F.length : 0,
+    recovery: fault.length ? fault.filter(r => r.claimed || saved.ref[r.id] === 'claimed').length / fault.length : 0,
+    cbCount: C.length, cbRatio: C.length / orders, cbAmount: C.reduce((a, c) => a + c.amount, 0),
+    cbWin: cbClosed.length ? cbClosed.filter(c => cbStatus(c) === 'Won').length / cbClosed.length : null, cbLost: lost,
+    onTime: sum('shippedOnTime') / orders, delivery: dy.length ? dy.reduce((a, x) => a + x.deliveryDays * x.orders, 0) / orders : 0,
+    tpo: sum('tickets') / orders * 100, wismo: sum('wismo') / orders, csat: dy.reduce((a, x) => a + x.csat * x.orders, 0) / orders,
+    R, F, C,
+  };
+}
+// label, key, format, target text, target test, higher-is-better
+const KDEF = [
+  ['Sales & growth', [
+    ['Gross revenue','revenue',v=>money(v),null,null,1],
+    ['Orders','orders',v=>num(v),null,null,1],
+    ['Average order value','aov',v=>money(v,2),'≥ $90',v=>v>=90?'g':v>=85?'a':'r',1],
+    ['Conversion rate','conv',v=>pct(v,2),'≥ 2.5%',v=>v>=.025?'g':v>=.022?'a':'r',1],
+    ['Units per order','upo',v=>v.toFixed(2),'≥ 1.30',v=>v>=1.3?'g':v>=1.25?'a':'r',1],
+    ['Repeat customer rate','repeat',v=>pct(v),'≥ 30%',v=>v>=.3?'g':v>=.27?'a':'r',1],
+  ]],
+  ['Profitability', [
+    ['Net revenue','netRevenue',v=>money(v),null,null,1],
+    ['Gross margin','gm',v=>pct(v),'≥ 55%',v=>v>=.55?'g':v>=.52?'a':'r',1],
+    ['Contribution margin','contribution',v=>pct(v),'≥ 20%',v=>v>=.2?'g':v>=.17?'a':'r',1],
+    ['ROAS','roas',v=>v.toFixed(2)+'×','≥ 5.5×',v=>v>=5.5?'g':v>=5?'a':'r',1],
+    ['Acquisition cost (CAC)','cac',v=>money(v,2),'≤ $25',v=>v<=25?'g':v<=28?'a':'r',0],
+  ]],
+  ['Returns & refunds', [
+    ['Return rate','returnRate',v=>pct(v),'≤ 5.0%',v=>v<=.05?'g':v<=.06?'a':'r',0],
+    ['Refund rate (of revenue)','refundRate',v=>pct(v),'≤ 4.0%',v=>v<=.04?'g':v<=.05?'a':'r',0],
+    ['Cost of returns','costOfReturns',v=>money(v),null,null,0],
+    ['Return resolution time','resolveDays',v=>v.toFixed(1)+' d','≤ 9 d',v=>v<=9?'g':v<=11?'a':'r',0],
+    ['Refunds that skipped steps','offLadder',v=>pct(v),'≤ 5%',v=>v<=.05?'g':v<=.08?'a':'r',0],
+    ['Supplier-fault recovery','recovery',v=>pct(v),'≥ 50%',v=>v>=.5?'g':v>=.3?'a':'r',1],
+  ]],
+  ['Chargebacks & risk', [
+    ['Chargeback ratio','cbRatio',v=>pct(v,2),'< 0.50%',v=>v<.005?'g':v<.0065?'a':'r',0],
+    ['Disputed amount','cbAmount',v=>money(v),null,null,0],
+    ['Win rate (90 days)','cbWin',v=>v==null?'—':pct(v,0),'≥ 50%',v=>v==null?'n':v>=.5?'g':v>=.4?'a':'r',1],
+    ['Lost to chargebacks','cbLost',v=>money(v),null,null,0],
+  ]],
+  ['Fulfilment & customer', [
+    ['On-time shipment','onTime',v=>pct(v),'≥ 92%',v=>v>=.92?'g':v>=.9?'a':'r',1],
+    ['Avg delivery time','delivery',v=>v.toFixed(1)+' d','≤ 5.5 d',v=>v<=5.5?'g':v<=6?'a':'r',0],
+    ['Tickets per 100 orders','tpo',v=>v.toFixed(1),'≤ 14',v=>v<=14?'g':v<=16?'a':'r',0],
+    ['WISMO contact rate','wismo',v=>pct(v),'≤ 5%',v=>v<=.05?'g':v<=.065?'a':'r',0],
+    ['CSAT','csat',v=>v.toFixed(2)+' / 5','≥ 4.5',v=>v>=4.5?'g':v>=4.35?'a':'r',1],
+  ]],
+];
+function delta(cur, prev, hib){
+  if (prev == null || cur == null || !prev) return '<span class="flat">—</span>';
+  const ch = (cur - prev) / Math.abs(prev); if (Math.abs(ch) < .005) return '<span class="flat">flat vs prior</span>';
+  const good = (ch > 0) === !!hib;
+  return `<span class="${good ? 'up' : 'dn'}">${ch > 0 ? '▲' : '▼'} ${Math.abs(ch * 100).toFixed(1)}%</span> <span class="flat">vs ${mShort(prevM(S.month) || S.month)}</span>`;
+}
+function spark(vals, hib){
+  const v = vals.filter(x => x != null); if (v.length < 2) return '';
+  const mn = Math.min(...v), mx = Math.max(...v), h = 20, w = 62;
+  const pts = vals.map((x, i) => `${(i / (vals.length - 1) * w).toFixed(1)},${(h - (mx === mn ? h / 2 : (x - mn) / (mx - mn) * h) + 1).toFixed(1)}`);
+  return `<svg class="sp" viewBox="0 0 64 22"><polyline points="${pts.join(' ')}" fill="none" stroke="#c7d4f5" stroke-width="1.6"/><circle cx="${pts.at(-1).split(',')[0]}" cy="${pts.at(-1).split(',')[1]}" r="2.2" fill="#3557c8"/></svg>`;
+}
+
+// ---------------- Pareto
+function paretoData(m, by){
+  const k = kpis(m), map = {};
+  const add = (key, v, n) => { map[key] ||= {v:0, n:0}; map[key].v += v; map[key].n += n; };
+  k.R.forEach(r => add(by === 'product' ? r.product : r.reason, (retStatus(r) === 'Refunded' ? r.value : 0) + RET_LABEL, 1));
+  k.F.forEach(r => add(by === 'product' ? r.product : r.reason, r.amount, 1));
+  const arr = Object.entries(map).map(([k, x]) => ({k, v:x.v, n:x.n})).sort((a, b) => b.v - a.v);
+  const tot = arr.reduce((a, x) => a + x.v, 0); let c = 0;
+  arr.forEach(x => { c += x.v; x.cum = c / tot; x.share = x.v / tot; });
+  return {arr, tot};
+}
+function paretoSVG(m, by, max = 12, W = 760){
+  const {arr, tot} = paretoData(m, by), a = arr.slice(0, max), H = 280, L = 84, Rp = 40, T = 14, B = 100;
+  const iw = W - L - Rp, ih = H - T - B, bw = iw / a.length, mx = a[0]?.v || 1;
+  let g = '';
+  [0, .25, .5, .75, 1].forEach(t => { const y = T + ih - t * ih;
+    g += `<line x1="${L}" x2="${W - Rp}" y1="${y}" y2="${y}" stroke="#eef0f3"/><text x="${W - Rp + 6}" y="${y + 4}" font-size="10" fill="#9ca3af">${t * 100}%</text><text x="${L - 6}" y="${y + 4}" font-size="10" fill="#9ca3af" text-anchor="end">${money(mx * t / 1000, 1)}k</text>`; });
+  const y80 = T + ih - .8 * ih;
+  g += `<line x1="${L}" x2="${W - Rp}" y1="${y80}" y2="${y80}" stroke="#c23b31" stroke-dasharray="4 4" stroke-width="1.2"/><text x="${L + bw * 1.1}" y="${y80 - 5}" font-size="10" fill="#c23b31" font-weight="600">80% line</text>`;
+  const cut = arr.findIndex(x => x.cum >= .8);
+  a.forEach((x, i) => { const h = x.v / mx * ih, xx = L + i * bw;
+    g += `<rect x="${xx + bw * .16}" y="${T + ih - h}" width="${bw * .68}" height="${h}" rx="2" fill="${i <= cut ? '#3557c8' : '#c7d4f5'}" data-tip="<b>${esc(x.k)}</b><br>${money(x.v)} · ${pct(x.share)} of cost · cumulative ${pct(x.cum)}<br>${x.n} cases"/>`;
+    g += `<text transform="translate(${xx + bw / 2},${T + ih + 10}) rotate(-38)" font-size="10.5" fill="#4b5563" text-anchor="end">${esc(x.k.length > 24 ? x.k.slice(0, 23) + '…' : x.k)}</text>`; });
+  const pts = a.map((x, i) => `${L + i * bw + bw / 2},${T + ih - x.cum * ih}`);
+  g += `<polyline points="${pts.join(' ')}" fill="none" stroke="#111827" stroke-width="1.6"/>` + a.map((x, i) => `<circle cx="${L + i * bw + bw / 2}" cy="${T + ih - x.cum * ih}" r="3" fill="#fff" stroke="#111827" stroke-width="1.4"/>`).join('');
+  return {svg:`<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`, arr, tot, cut};
+}
+
+// ---------------- trend chart (weekly revenue bars + return rate line)
+function trendSVG(W = 760){
+  const st = x => S.store === 'All' || x.store === S.store;
+  const wk = {};
+  const key = d => { const dt = new Date(d + 'T12:00'); dt.setDate(dt.getDate() - ((dt.getDay() + 6) % 7)); return dt.toISOString().slice(0, 10); };
+  D.daily.filter(st).filter(x => x.date < '2025-12-01').forEach(x => { const k = key(x.date); wk[k] ||= {rev:0, o:0, r:0}; wk[k].rev += x.revenue; wk[k].o += x.orders; });
+  D.returns.filter(st).forEach(r => { const k = key(r.requested); if (wk[k]) wk[k].r++; });
+  const ks = Object.keys(wk).sort(), H = 230, L = 50, Rp = 44, T = 12, B = 28, iw = W - L - Rp, ih = H - T - B;
+  const mx = Math.max(...ks.map(k => wk[k].rev)), rr = ks.map(k => wk[k].r / wk[k].o), rmx = Math.max(.08, ...rr);
+  const bw = iw / ks.length; let g = '';
+  [0, .5, 1].forEach(t => { const y = T + ih - t * ih; g += `<line x1="${L}" x2="${W - Rp}" y1="${y}" y2="${y}" stroke="#eef0f3"/><text x="${L - 6}" y="${y + 4}" font-size="10" fill="#9ca3af" text-anchor="end">${money(mx * t / 1000)}k</text><text x="${W - Rp + 6}" y="${y + 4}" font-size="10" fill="#9ca3af">${pct(rmx * t, 0)}</text>`; });
+  ks.forEach((k, i) => { const w = wk[k], h = w.rev / mx * ih, sel = k.slice(0, 7) === S.month || key(k) && (new Date(k).getMonth() + 1 === +S.month.slice(5));
+    g += `<rect x="${L + i * bw + bw * .18}" y="${T + ih - h}" width="${bw * .64}" height="${h}" rx="2" fill="${k.slice(0,7) === S.month ? '#3557c8' : '#c7d4f5'}" data-tip="Week of ${fdate(k)}<br>Revenue ${money(w.rev)} · ${num(w.o)} orders<br>Return rate ${pct(w.r / w.o)}"/>`;
+    if (i % 2 === 0) g += `<text x="${L + i * bw + bw / 2}" y="${H - 8}" font-size="10" fill="#9ca3af" text-anchor="middle">${fdate(k)}</text>`; });
+  g += `<polyline points="${ks.map((k, i) => `${L + i * bw + bw / 2},${T + ih - rr[i] / rmx * ih}`).join(' ')}" fill="none" stroke="#c23b31" stroke-width="2"/>`;
+  g += ks.map((k, i) => `<circle cx="${L + i * bw + bw / 2}" cy="${T + ih - rr[i] / rmx * ih}" r="2.6" fill="#c23b31"/>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
+}
+function barsH(items, fmt = v => num(v), color = '#3557c8'){
+  const mx = Math.max(...items.map(x => x.v), 1);
+  return items.map(x => `<div style="display:grid;grid-template-columns:150px 1fr 56px;gap:10px;align-items:center;font-size:12.5px;padding:4px 0" data-tip="${esc(x.k)}: ${fmt(x.v)}"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#374151">${esc(x.k)}</span><span style="background:#f0f2f6;border-radius:4px;height:9px"><i style="display:block;height:100%;width:${x.v / mx * 100}%;background:${color};border-radius:4px"></i></span><span style="text-align:right;font-variant-numeric:tabular-nums">${fmt(x.v)}</span></div>`).join('');
+}
+const countBy = (arr, f) => { const m = {}; arr.forEach(x => { const k = f(x); m[k] = (m[k] || 0) + 1; }); return Object.entries(m).map(([k, v]) => ({k, v})).sort((a, b) => b.v - a.v); };
+
+// ---------------- findings (shared by overview + report)
+function findings(m){
+  const k = kpis(m), p = prevM(m) ? kpis(prevM(m)) : null;
+  const out = [];
+  const topRet = countBy(k.R, r => r.product + '|' + r.reason)[0];
+  if (topRet){ const [prod, rsn] = topRet.k.split('|'); const prevN = p ? p.R.filter(r => r.product === prod && r.reason === rsn).length : 0;
+    out.push({id: prod === 'Ridgeline Rain Shell' ? 'fit' : 'damage', html:`<b>${esc(prod)}</b> is the single largest return driver: ${topRet.v} returns for "${esc(rsn)}" (${pct(topRet.v / k.returns, 0)} of all returns${p ? `, up from ${prevN} in ${mShort(prevM(m))}` : ''}).`}); }
+  const dmg = k.R.filter(r => r.reason === 'Damaged in transit'), cer = dmg.filter(r => r.category === 'ceramic');
+  if (dmg.length) out.push({id:'damage', html:`<b>${dmg.length}</b> items arrived damaged; <b>${pct(cer.length / dmg.length, 0)}</b> were ceramics shipped by Kestrel Goods. Only <b>${pct(k.recovery, 0)}</b> of supplier-fault refunds were claimed back.`});
+  const inr = k.C.filter(c => c.reason === 'Item not received');
+  if (k.C.length) out.push({id:'inr', html:`Chargeback ratio is <b>${pct(k.cbRatio, 2)}</b>${k.cbRatio >= .005 ? ', above the 0.50% internal ceiling' : ''}. <b>${inr.length}</b> of ${k.C.length} disputes claim "item not received", and <b>${inr.filter(c => !evOf(c).signature).length}</b> of those have no signature on delivery.`});
+  const byA = {}; k.F.forEach(r => { byA[r.agent] ||= {n:0, o:0}; byA[r.agent].n++; if (r.offLadder) byA[r.agent].o++; });
+  const worst = Object.entries(byA).sort((a, b) => b[1].o / b[1].n - a[1].o / a[1].n)[0];
+  if (worst && worst[1].o >= 3) out.push({id:'ladder', html:`Off-ladder refunds: <b>${pct(k.offLadder, 0)}</b> overall; <b>${esc(worst[0])}</b> accounts for ${worst[1].o} of ${k.F.filter(r => r.offLadder).length}, skipping the partial-refund steps.`});
+  if (p) out.push({id:'ops', html:`On-time shipment ${k.onTime < p.onTime ? 'fell' : 'rose'} to <b>${pct(k.onTime)}</b> (from ${pct(p.onTime)}) and WISMO contacts ${k.wismo > p.wismo ? 'rose' : 'fell'} to <b>${pct(k.wismo)}</b> of orders.`});
+  return out;
+}
+
+// ---------------- views
+function header(title, sub, ctrls = true){
+  return `<div class="top"><div><h1>${title}</h1><div class="sub">${sub}</div></div>${ctrls ? `<div class="ctrls">
+    <select id="mSel">${MONTHS.map(m => `<option value="${m}" ${m === S.month ? 'selected' : ''}>${mName(m)}</option>`).join('')}</select>
+    <select id="sSel"><option>All</option>${D.stores.map(s => `<option ${s === S.store ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+  </div>` : ''}</div>`;
+}
+function vOverview(){
+  const k = kpis(S.month), p = prevM(S.month) ? kpis(prevM(S.month)) : null, all = MONTHS.map(m => kpis(m));
+  let h = header('KPI overview', `${mName(S.month)} · ${S.store === 'All' ? 'all three stores' : esc(S.store)} · targets shown under each figure`);
+  let red = 0;
+  KDEF.forEach(([grp, defs]) => {
+    h += `<div class="kgroup"><h3>${grp}</h3><div class="kpis">`;
+    defs.forEach(([l, key, fmt, tg, test, hib]) => { const v = k[key], rag = test ? test(v) : 'n'; if (rag === 'r') red++;
+      h += `<div class="kpi"><div class="l"><span>${l}</span><span class="dot ${rag}"></span></div><div class="v">${fmt(v)}</div><div class="d">${delta(v, p && p[key], hib)}</div><div class="tg">${tg ? 'Target ' + tg : '&nbsp;'}</div>${spark(all.map(x => x[key]), hib)}</div>`; });
+    h += `</div></div>`;
+  });
+  const par = paretoSVG(S.month, S.paretoBy);
+  h += `<div class="grid2"><div class="card"><div class="hd"><h2>Revenue and return rate by week</h2><div class="legend"><span><i style="background:#3557c8"></i>Revenue (selected month)</span><span><i style="background:#c23b31;height:3px"></i>Return rate</span></div></div><div class="bd">${trendSVG()}</div></div>
+    <div class="card"><div class="hd"><h2>What changed this month</h2><span class="note">${red} KPIs off target</span></div><div class="bd"><ul class="ins">${findings(S.month).map(f => `<li><span class="dot ${f.id === 'ops' ? 'a' : 'r'}"></span><span>${f.html}</span></li>`).join('')}</ul>
+    <button class="btn pri noprint" style="margin-top:12px" data-go="report">Read the full report with root causes →</button></div></div></div>`;
+  h += `<div class="card" style="margin-top:16px"><div class="hd"><h2>Pareto: what drives the cost of returns and refunds</h2><div class="seg"><button data-pb="product" class="${S.paretoBy === 'product' ? 'on' : ''}">By product</button><button data-pb="reason" class="${S.paretoBy === 'reason' ? 'on' : ''}">By reason</button></div></div>
+    <div class="bd">${par.svg}<p style="font-size:13px;color:#374151;margin:6px 0 0"><b>${par.cut + 1} of ${par.arr.length}</b> ${S.paretoBy === 'product' ? 'products' : 'reasons'} (${pct((par.cut + 1) / par.arr.length, 0)}) make up 80% of the ${money(par.tot)} cost. Dark bars are the vital few.</p></div></div>`;
+  const C = k.C;
+  h += `<div class="grid3"><div class="card"><div class="hd"><h2>Return reasons</h2></div><div class="bd">${barsH(countBy(k.R, r => r.reason))}</div></div>
+    <div class="card"><div class="hd"><h2>Refunds by agent</h2><span class="note">off-ladder share</span></div><div class="bd">${barsH(Object.entries(k.F.reduce((a, r) => { a[r.agent] ||= [0, 0]; a[r.agent][0]++; if (r.offLadder) a[r.agent][1]++; return a; }, {})).map(([a, x]) => ({k:a, v:x[1] / x[0]})).sort((a, b) => b.v - a.v), v => pct(v, 0), '#c23b31')}</div></div>
+    <div class="card"><div class="hd"><h2>Chargeback reasons</h2></div><div class="bd">${C.length ? barsH(countBy(C, c => c.reason)) : '<span class="note">None this month</span>'}</div></div></div>`;
+  return h;
+}
+
+// ---- returns queue
+const RSTEPS = ['Requested', 'Label sent', 'In transit', 'Received', 'Resolved'];
+const RDONE = ['Refunded', 'Exchanged', 'Store credit', 'Rejected'];
+const rPill = s => RDONE.includes(s) ? (s === 'Rejected' ? 'p-bad' : 'p-ok') : s === 'Requested' ? 'p-warn' : 'p-blue';
+function vReturns(){
+  const q = (S.q.ret || '').toLowerCase(), f = S.f.ret || 'Open';
+  const base = D.returns.filter(inStore);
+  const groups = {Open: r => !RDONE.includes(retStatus(r)), 'Needs action': r => ['Requested', 'Received'].includes(retStatus(r)), Resolved: r => RDONE.includes(retStatus(r)), All: () => true};
+  const list = base.filter(groups[f]).filter(r => !q || [r.id, r.order, r.customer.name, r.product, r.reason, r.tracking].join(' ').toLowerCase().includes(q));
+  const sel = D.returns.find(r => r.id === S.sel.ret) || null;
+  let h = header('Returns', 'Every return request from request to refund, exchange or store credit', false);
+  h += `<div class="wq"><div class="card"><div class="qbar"><input type="text" id="qq" placeholder="Search RMA, order, customer, product…" value="${esc(S.q.ret || '')}" style="width:100%"><div class="chips">${Object.keys(groups).map(g => `<button class="chip ${g === f ? 'on' : ''}" data-f="${g}">${g}<span>${base.filter(groups[g]).length}</span></button>`).join('')}
+    <select id="sSel" style="margin-left:auto;padding:3px 8px;font-size:12px"><option>All</option>${D.stores.map(s => `<option ${s === S.store ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div></div>
+    <div class="rows">${list.map(r => { const s = retStatus(r); return `<button class="row ${sel && sel.id === r.id ? 'sel' : ''}" data-id="${r.id}"><div class="a1"><span class="id">${r.id}</span><span class="m">${fdate(r.requested)} · ${money(r.value)}</span></div><div class="p">${esc(r.product)} · ${esc(r.customer.name)}</div><span class="pill ${rPill(s)}">${s}</span><span class="pill p-neu">${esc(r.reason)}</span></button>`; }).join('') || '<div class="empty">Nothing matches.</div>'}</div></div>
+    <div class="card">${sel ? retDetail(sel) : '<div class="empty">Pick a return on the left.</div>'}</div></div>`;
+  return h;
+}
+function retDetail(r){
+  const s = retStatus(r), idx = RDONE.includes(s) ? 4 : RSTEPS.indexOf(s);
+  const first = r.customer.name.split(' ')[0];
+  const msgs = {
+    'Requested': r.photos ? `Hi ${first},\n\nThanks for the photos of your ${r.product}. I'm sorry it reached you this way. You don't need to send it back: I've approved a ${r.reason === 'Damaged in transit' ? 'replacement or a full refund, whichever you prefer' : 'resolution'} and just need you to reply with your choice.\n\nBest,\nNorthfield Support` : `Hi ${first},\n\nWe've received your return request for the ${r.product} (${r.order}). Your prepaid return label is attached. Please drop the parcel at any ${r.carrier || 'carrier'} location within 14 days. As soon as it is scanned, we'll email you.\n\nBest,\nNorthfield Support`,
+    'Label sent': `Hi ${first},\n\nA quick reminder that your prepaid label for ${r.order} is still waiting to be used. Once the parcel is scanned we'll process your ${r.reason === "Doesn't fit" ? 'exchange or refund' : 'refund'} within 2 business days.\n\nBest,\nNorthfield Support`,
+    'In transit': `Hi ${first},\n\nYour return is on its way to us (${r.carrier} ${r.tracking}). We'll inspect it on arrival and confirm your refund within 2 business days.\n\nBest,\nNorthfield Support`,
+    'Received': `Hi ${first},\n\nYour return for ${r.order} has arrived and passed inspection. Your refund of ${money(r.value, 2)} has been issued to your original payment method and should show within 5 to 10 business days.\n\nBest,\nNorthfield Support`,
+  };
+  const msg = msgs[s] || `Hi ${first},\n\nYour return ${r.id} is closed as "${s}". Thank you for shopping with ${esc(r.store)}.\n\nBest,\nNorthfield Support`;
+  const acts = {
+    'Requested': r.photos ? [['Refunded', 'Approve refund (no return)', 'pri'], ['Exchanged', 'Send replacement', ''], ['Rejected', 'Reject', 'badb']] : [['Label sent', 'Approve & send label', 'pri'], ['Rejected', 'Reject', 'badb']],
+    'Label sent': [['In transit', 'Mark scanned', 'pri']], 'In transit': [['Received', 'Mark received', 'pri']],
+    'Received': [['Refunded', 'Refund', 'okb'], ['Exchanged', 'Exchange', ''], ['Store credit', 'Store credit', ''], ['Rejected', 'Reject (failed inspection)', 'badb']],
+  }[s] || [];
+  return `<div class="dh"><div><h2>${r.id} · ${esc(r.product)}</h2><div class="m">${esc(r.store)} · order ${r.order} · requested ${fdate(r.requested)} (${daysBetween(r.requested, TODAY)} days ago)</div></div><span class="pill ${rPill(s)}" style="align-self:flex-start">${s}</span></div>
+  <div class="sec"><div class="steps">${RSTEPS.map((x, i) => `<div class="step ${i < idx ? 'done' : i === idx ? 'cur' : ''}">${i === 4 && RDONE.includes(s) ? s : x}</div>`).join('')}</div></div>
+  <div class="cells">${[['Customer', esc(r.customer.name) + '<br><span style="color:#6b7280">' + esc(r.customer.email) + '</span>'], ['Ship-from', esc(r.customer.city)], ['Reason', esc(r.reason)], ['Value', money(r.value, 2) + (r.qty > 1 ? ` (${r.qty} units)` : '')], ['Size', r.size || '—'], ['Supplier', esc(r.supplier)], ['Return tracking', r.tracking ? `${r.carrier} <span style="font-family:var(--mono);font-size:12px">${r.tracking}</span>` : (r.photos ? 'Photo-verified, no return needed' : '—')], ['Ordered', fdate(r.ordered)]].map(([k, v]) => `<div class="cell"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>
+  ${r.note ? `<div class="sec"><h3>Customer note</h3><div style="font-size:13.5px">“${esc(r.note)}”</div></div>` : ''}
+  <div class="sec"><h3>Drafted message to customer</h3><div class="draft">${esc(msg)}</div><button class="btn noprint" style="margin-top:8px;font-size:12px" data-copy>Copy</button></div>
+  ${acts.length ? `<div class="acts">${acts.map(([to, l, c]) => `<button class="btn ${c}" data-ret="${to}">${l}</button>`).join('')}</div>` : ''}`;
+}
+
+// ---- refunds queue
+function vRefunds(){
+  const q = (S.q.ref || '').toLowerCase(), f = S.f.ref || 'All';
+  const base = D.refunds.filter(inStore);
+  const groups = {All: () => true, 'Off-ladder': r => r.offLadder, 'Full refunds': r => r.accepted === 100, 'Supplier fault, unclaimed': r => r.supplierFault && !r.claimed && saved.ref[r.id] !== 'claimed'};
+  const list = base.filter(groups[f]).filter(r => !q || [r.id, r.order, r.customer.name, r.product, r.reason, r.agent].join(' ').toLowerCase().includes(q));
+  const sel = D.refunds.find(r => r.id === S.sel.ref) || null;
+  let h = header('Refunds', 'Partial-refund ladder: offer the smallest step first, move up only if the customer declines', false);
+  h += `<div class="wq"><div class="card"><div class="qbar"><input type="text" id="qq" placeholder="Search refund, order, product, agent…" value="${esc(S.q.ref || '')}" style="width:100%"><div class="chips">${Object.keys(groups).map(g => `<button class="chip ${g === f ? 'on' : ''}" data-f="${g}">${g}<span>${base.filter(groups[g]).length}</span></button>`).join('')}</div></div>
+  <div class="rows">${list.map(r => `<button class="row ${sel && sel.id === r.id ? 'sel' : ''}" data-id="${r.id}"><div class="a1"><span class="id">${r.id}</span><span class="m">${fdate(r.date)} · ${money(r.amount, 2)}</span></div><div class="p">${esc(r.product)} · ${esc(r.agent)}</div><span class="pill p-neu">${esc(r.reason)}</span><span class="pill ${r.accepted === 100 ? 'p-warn' : 'p-blue'}">${r.accepted}%</span>${r.offLadder ? '<span class="pill p-bad">Off-ladder</span>' : ''}</button>`).join('') || '<div class="empty">Nothing matches.</div>'}</div></div>
+  <div class="card">${sel ? refDetail(sel) : '<div class="empty">Pick a refund on the left.</div>'}</div></div>`;
+  return h;
+}
+function refDetail(r){
+  const claimed = r.claimed || saved.ref[r.id] === 'claimed';
+  return `<div class="dh"><div><h2>${r.id} · ${money(r.amount, 2)}</h2><div class="m">${esc(r.store)} · order ${r.order} · ${fdate(r.date)} · handled by ${esc(r.agent)}</div></div>${r.offLadder ? '<span class="pill p-bad" style="align-self:flex-start">Off-ladder</span>' : '<span class="pill p-ok" style="align-self:flex-start">On ladder</span>'}</div>
+  <div class="cells">${[['Customer', esc(r.customer.name)], ['Product', esc(r.product)], ['Order value', money(r.value, 2)], ['Reason', esc(r.reason)], ['Supplier', esc(r.supplier)], ['Refund', `${r.accepted}% = ${money(r.amount, 2)}`]].map(([k, v]) => `<div class="cell"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>
+  <div class="sec"><h3>Refund ladder for "${esc(r.reason)}"</h3><div class="ladder">${r.ladder.map(x => `<span class="rung ${x === r.accepted && !r.offLadder ? 'acc' : r.offered.includes(x) ? 'off' : ''}">${x}%</span>`).join('<span style="color:#9ca3af;align-self:center">→</span>')}${r.offLadder ? `<span style="color:#9ca3af;align-self:center;margin-left:8px">given:</span><span class="rung bad">${r.accepted}%</span>` : ''}</div>
+  <p style="font-size:13px;color:#374151;margin:10px 0 0">${r.offLadder ? `The agent went straight to <b>${r.accepted}%</b> without offering the earlier steps. Had the first step been accepted, the refund would have been <b>${money(r.value * r.ladder[0] / 100, 2)}</b>, saving <b>${money(r.amount - r.value * r.ladder[0] / 100, 2)}</b>.` : `Offered ${r.offered.map(x => x + '%').join(', then ')}; the customer accepted <b>${r.accepted}%</b>.`}</p></div>
+  ${r.supplierFault ? `<div class="sec"><h3>Supplier recovery</h3><p style="font-size:13px;margin:0 0 10px">This refund was caused by the supplier (${esc(r.reason.toLowerCase())}). The ${money(r.amount, 2)} can be claimed back from ${esc(r.supplier)}.</p>${claimed ? '<span class="pill p-ok">Claim filed with supplier</span>' : `<button class="btn pri" data-claim="${r.id}">File claim with ${esc(r.supplier)}</button>`}</div>` : ''}`;
+}
+
+// ---- chargebacks queue
+const cPill = s => ({'Needs response':'p-bad', 'Under review':'p-blue', Won:'p-ok', Lost:'p-neu', Accepted:'p-neu', Submitted:'p-blue'}[s] || 'p-neu');
+const EVL = {delivery:'Carrier proof of delivery', signature:'Signature on delivery', comms:'Customer correspondence', avs:'AVS / CVV match and IP location', policy:'Refund policy shown at checkout', refundRecord:'Refund or credit record'};
+const EVW = {'Item not received':{delivery:30, signature:30, comms:15, avs:5, policy:5, refundRecord:0}, 'Fraudulent transaction':{delivery:15, signature:10, comms:10, avs:40, policy:5, refundRecord:0}, 'Not as described':{delivery:10, signature:0, comms:30, avs:0, policy:30, refundRecord:10}, 'Credit not processed':{delivery:5, signature:0, comms:25, avs:0, policy:20, refundRecord:40}, 'Duplicate charge':{delivery:0, signature:0, comms:20, avs:0, policy:10, refundRecord:55}};
+const winScore = c => { const e = evOf(c), w = EVW[c.reason]; let s = 10; for (const k in w) if (e[k]) s += w[k]; return Math.min(95, s); };
+function vChargebacks(){
+  const f = S.f.cb || 'Open', base = D.chargebacks.filter(inStore);
+  const groups = {Open: c => ['Needs response', 'Submitted', 'Under review'].includes(cbStatus(c)), 'Needs response': c => cbStatus(c) === 'Needs response', Closed: c => ['Won', 'Lost', 'Accepted'].includes(cbStatus(c)), All: () => true};
+  const list = base.filter(groups[f]).sort((a, b) => (cbStatus(a) === 'Needs response' ? 0 : 1) - (cbStatus(b) === 'Needs response' ? 0 : 1) || a.due.localeCompare(b.due));
+  const sel = D.chargebacks.find(c => c.id === S.sel.cb) || null;
+  const closed = base.filter(c => ['Won', 'Lost'].includes(cbStatus(c)));
+  let h = header('Chargebacks', `Disputes from the card networks · win rate ${closed.length ? pct(closed.filter(c => cbStatus(c) === 'Won').length / closed.length, 0) : '—'} on ${closed.length} decided cases`, false);
+  h += `<div class="wq"><div class="card"><div class="qbar"><div class="chips" style="margin-top:0">${Object.keys(groups).map(g => `<button class="chip ${g === f ? 'on' : ''}" data-f="${g}">${g}<span>${base.filter(groups[g]).length}</span></button>`).join('')}</div></div>
+  <div class="rows">${list.map(c => { const s = cbStatus(c), left = daysBetween(TODAY, c.due); return `<button class="row ${sel && sel.id === c.id ? 'sel' : ''}" data-id="${c.id}"><div class="a1"><span class="id">${c.id}</span><span class="m">${money(c.amount, 2)} · ${c.network}</span></div><div class="p">${esc(c.reason)} · ${esc(c.customer.name)}</div><span class="pill ${cPill(s)}">${s}</span>${s === 'Needs response' ? `<span class="pill ${left <= 5 ? 'p-bad' : 'p-warn'}">${left} days left</span>` : ''}</button>`; }).join('') || '<div class="empty">Nothing here.</div>'}</div></div>
+  <div class="card">${sel ? cbDetail(sel) : '<div class="empty">Pick a dispute on the left.</div>'}</div></div>`;
+  return h;
+}
+function cbDetail(c){
+  const s = cbStatus(c), e = evOf(c), sc = winScore(c), open = s === 'Needs response', first = c.customer.name.split(' ')[0];
+  const letter = `Re: Dispute ${c.id} · ${c.reason} (${c.code})\nCardholder: ${c.customer.name} · Order ${c.order} · ${money(c.amount, 2)}\n\nWe respectfully contest this dispute.\n\n` +
+    (c.reason === 'Item not received' ? `The order was shipped on ${fdate(c.ordered)} via ${c.carrier} (${c.tracking}) ${e.delivery ? `and delivered to the cardholder's verified address on ${fdate(c.delivered)}.` : 'and is in transit.'} ${e.signature ? 'A signature was collected on delivery (attached).' : 'Carrier GPS delivery confirmation is attached.'}` :
+     c.reason === 'Fraudulent transaction' ? `The transaction passed ${e.avs ? 'AVS and CVV checks, and the IP location matches the billing city' : 'CVV checks'}. The goods were delivered to the cardholder's billing address${e.comms ? ', and the cardholder contacted our support team about this order before filing (transcript attached)' : ''}.` :
+     c.reason === 'Not as described' ? `The product matched its listing (product page attached). Our refund policy, accepted at checkout, offers a free return within 30 days; the cardholder ${e.comms ? 'was offered a return and did not send the item back' : 'did not contact us before filing'}.` :
+     `${e.refundRecord ? `A refund was already issued on this order (record attached), so the cardholder has not been charged twice.` : 'Our records show a single settled charge for this order.'}`) +
+    `\n\nEvidence enclosed:\n${Object.keys(EVL).filter(k => e[k]).map(k => '  • ' + EVL[k]).join('\n')}\n\nWe ask that the dispute be resolved in the merchant's favor.\n\nNorthfield Collective · Disputes team`;
+  return `<div class="dh"><div><h2>${c.id} · ${money(c.amount, 2)}</h2><div class="m">${esc(c.store)} · order ${c.order} · opened ${fdate(c.opened)} · respond by ${fdate(c.due)}</div></div><span class="pill ${cPill(s)}" style="align-self:flex-start">${s}</span></div>
+  <div class="cells">${[['Cardholder', esc(c.customer.name)], ['Network', c.network], ['Reason code', esc(c.reason) + '<br><span style="color:#6b7280;font-size:12px">' + c.code + '</span>'], ['Product', esc(c.product)], ['Shipped', `${c.carrier} <span style="font-family:var(--mono);font-size:12px">${c.tracking}</span>`], ['Delivered', c.delivered ? fdate(c.delivered) : 'No delivery scan'], ['Fee', money(c.fee, 2)], ['At risk', money(c.amount + c.fee, 2)]].map(([k, v]) => `<div class="cell"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>
+  <div class="sec"><h3>Evidence checklist</h3>${Object.keys(EVL).map(k => `<label class="ev"><input type="checkbox" data-ev="${k}" ${e[k] ? 'checked' : ''} ${open ? '' : 'disabled'}> ${EVL[k]} <span style="margin-left:auto;font:500 11px var(--mono);color:#9ca3af">${EVW[c.reason][k] ? '+' + EVW[c.reason][k] : 'n/a'}</span></label>`).join('')}
+    <div style="margin-top:12px;display:flex;justify-content:space-between;font-size:12.5px"><span>Estimated chance to win</span><b>${sc}%</b></div><div class="meter" style="margin-top:5px"><i style="width:${sc}%;background:${sc >= 60 ? 'var(--ok)' : sc >= 40 ? '#e2a33b' : 'var(--bad)'}"></i></div>
+    <p style="font-size:12.5px;color:#6b7280;margin:8px 0 0">${sc < 35 && open ? `Weak case. Contesting costs time for a likely loss; accepting saves the response effort.` : sc >= 60 ? 'Strong case. Submit before the deadline.' : 'Borderline. Add whatever evidence you can before submitting.'}</p></div>
+  <div class="sec"><h3>Drafted response</h3><div class="draft">${esc(letter)}</div><button class="btn noprint" style="margin-top:8px;font-size:12px" data-copy>Copy</button></div>
+  ${open ? `<div class="acts"><button class="btn pri" data-cb="Submitted">Submit evidence</button><button class="btn badb" data-cb="Accepted">Accept dispute</button><span style="font-size:12px;color:#6b7280;align-self:center">${daysBetween(TODAY, c.due)} days left to respond</span></div>` : ''}`;
+}
+
+// ---------------- monthly report (the document)
+const RCA = {
+  fit: {title:'Ridgeline Rain Shell returned for fit', problem:k => { const n = k.R.filter(r => r.product === 'Ridgeline Rain Shell' && r.reason === "Doesn't fit").length; return `${n} Ridgeline Rain Shells were returned for "Doesn't fit" in the month, ${pct(n / k.returns, 0)} of all returns for the group.`; },
+    whys:['Customers ordering their usual size find the jacket tight across the shoulders and short in the sleeve (customer notes on the RMAs).',
+          'The jacket runs about one size small against the size chart on the product page.',
+          'The size chart was copied from the previous season\'s Ridgeline, and the supplier changed the pattern for this run.',
+          'No one measured a production sample against the published chart before the product went live.'],
+    root:'There is no step in the launch checklist that checks a production sample against the published size chart when a supplier changes a pattern.',
+    fish:{Product:['Pattern changed this season','Slimmer shoulder block'], Content:['Size chart copied from last season','No "runs small" note'], Process:['No sample-vs-chart check'], Supplier:['Pattern change not flagged to us'], Customer:['Orders usual size','Layers fleece underneath'], Measurement:['Returns not tracked by size until now']},
+    actions:[['Add "fits a size small, order one size up" to the product page and size chart', 'Merchandising', '2025-12-10', 'Fit returns on this SKU'], ['Measure three production samples and republish the chart', 'Product team', '2025-12-16', 'Chart matches samples ±1 cm'], ['Add a sample-vs-chart check to the launch checklist for any supplier pattern change', 'Operations', '2025-12-20', 'Checklist updated']]},
+  damage: {title:'Ceramics arriving damaged', problem:k => { const d = k.R.filter(r => r.reason === 'Damaged in transit'); return `${d.length} items arrived damaged; ${d.filter(r => r.category === 'ceramic').length} were ceramics shipped by Kestrel Goods.`; },
+    whys:['Vases, lamps and planters arrive cracked or chipped (customer photos).', 'The items move inside the carton during transit.', 'Kestrel Goods ships ceramics in single-wall cartons with no inner padding or dividers.', 'Our packaging requirements for fragile goods were never written into the supplier agreement.'],
+    root:'There is no written fragile-goods packaging standard in the Kestrel Goods agreement, so the supplier uses its cheapest carton.',
+    fish:{Packaging:['Single-wall carton','No inner padding'], Supplier:['No packaging spec in agreement','Claims rarely filed'], Carrier:['Ground handling, multiple hubs'], Product:['Thin-walled glaze ware','Heavy base, narrow neck'], Process:['Damage refunds not charged back'], Measurement:['Damage rate not reported per supplier']},
+    actions:[['Send Kestrel Goods a fragile-goods spec: double-wall carton, 5 cm padding, drop test', 'Sourcing', '2025-12-12', 'Signed spec'], ['File claims for every supplier-fault refund this quarter', 'Finance', '2025-12-19', 'Recovery rate ≥ 50%'], ['Report damage rate per supplier monthly', 'Operations', '2026-01-05', 'Damage returns ≤ 1% of ceramic orders']]},
+  inr: {title:'"Item not received" chargebacks', problem:k => { const i = k.C.filter(c => c.reason === 'Item not received'); return `${i.length} of ${k.C.length} chargebacks were filed as "item not received", and ${i.filter(c => !evOf(c).signature).length} of those have no signature on delivery.`; },
+    whys:['Cardholders tell their bank the parcel never arrived.', 'Carrier records show the parcel left at the door, with no signature.', 'Without a signature, the bank treats a doorstep scan as weak evidence.', 'Signature confirmation is not required on any order, whatever its value.'],
+    root:'High-value orders ship without signature confirmation, so we cannot prove delivery when a cardholder disputes it.',
+    fish:{Process:['No signature rule by order value'], Carrier:['Doorstep drop, no photo'], Customer:['Porch theft','Friendly fraud'], Evidence:['GPS scan only','No proactive delivery email'], Policy:['No "contact us first" step'], Measurement:['Win rate not tracked by reason']},
+    actions:[['Require a signature on orders over $300', 'Operations', '2025-12-15', '"Not received" disputes on $300+ orders'], ['Send a "delivered" email with the carrier photo and a "not received? reply here" link', 'Customer service', '2025-12-18', '"Not received" chargebacks halved'], ['Track win rate by reason code in this report', 'Finance', '2026-01-05', 'Reported monthly']]},
+};
+// ---------------- brand
+const BR = {navy:'#13294B', navy2:'#1F3D6B', green:'#2E7D5B', gold:'#C8A13A', sand:'#F5F2EA', light:'#C9D3E3', ink:'#1B2433', grey:'#6B7383', rule:'#E3E6EC'};
+const LOGO = (s = 40, inv = false) => `<svg width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="${inv ? '#fff' : BR.navy}"/><path d="M14 37V18l20 19V18" fill="none" stroke="${inv ? BR.navy : '#fff'}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 5.5l1.6 3.9 3.9 1.6-3.9 1.6L34 16.5l-1.6-3.9-3.9-1.6 3.9-1.6z" fill="${BR.gold}"/></svg>`;
+const WORDMARK = (inv = false) => `<span class="wm ${inv ? 'inv' : ''}">${LOGO(34, inv)}<span><b>NORTHFIELD</b><i>COLLECTIVE</i></span></span>`;
+const rebrand = svg => svg.replace(/#3557c8/g, BR.navy).replace(/#c7d4f5/g, BR.light).replace(/#c23b31/g, BR.gold).replace(/#1e3361/g, BR.navy).replace(/data-tip="[^"]*"/g, '');
+
+// Business case: what each fix is worth per month, from this month's data.
+// Assumptions are stated on the appendix page.
+const ASSUME = {fitPrevent:.7, dmgPrevent:.75, claimSuccess:.8, claimHours:3, hourly:15, inrPrevent:.5, sigShare:.02, sigFee:3.5, fitOneOff:250};
+function bizCase(m){
+  const k = kpis(m, 'All');
+  const cost = (rs, fs) => rs.reduce((a, r) => a + (retStatus(r) === 'Refunded' ? r.value : 0) + RET_LABEL, 0) + fs.reduce((a, f) => a + f.amount, 0);
+  const fit = r => r.product === 'Ridgeline Rain Shell' && r.reason === "Doesn't fit", dmg = r => r.reason === 'Damaged in transit';
+  const fitCost = cost(k.R.filter(fit), k.F.filter(fit)), dmgCost = cost(k.R.filter(dmg), k.F.filter(dmg));
+  const unclaimed = k.F.filter(r => r.supplierFault && !r.claimed && saved.ref[r.id] !== 'claimed').reduce((a, r) => a + r.amount, 0);
+  const inr = k.C.filter(c => c.reason === 'Item not received'), inrLoss = inr.reduce((a, c) => a + c.amount + c.fee, 0);
+  const rows = [
+    {id:'fit', short:'Fix jacket size chart', fix:'Correct the Ridgeline Rain Shell size chart; advise "order one size up"', base:`${money(fitCost)} lost to fit returns`, oneOff:ASSUME.fitOneOff, monthly:0, saving:fitCost * ASSUME.fitPrevent, who:'Samples + half a day of work', owner:'Merchandising'},
+    {id:'damage', short:'Fragile packaging standard', fix:'Require Kestrel Goods to pack ceramics to a written fragile-goods standard', base:`${money(dmgCost)} lost to damaged items`, oneOff:0, monthly:0, saving:dmgCost * ASSUME.dmgPrevent, who:'Borne by supplier', owner:'Sourcing'},
+    {id:'damage', short:'Monthly supplier claims', fix:'Claim back every supplier-caused refund each month', base:`${money(unclaimed)} not yet claimed`, oneOff:0, monthly:ASSUME.claimHours * ASSUME.hourly, saving:unclaimed * ASSUME.claimSuccess, who:`${ASSUME.claimHours} staff hours / month`, owner:'Finance'},
+    {id:'inr', short:'Delivery proof', fix:'Delivery-photo email on every order; signature on orders over $300', base:`${money(inrLoss)} lost to "not received" disputes`, oneOff:0, monthly:Math.round(k.orders * ASSUME.sigShare * ASSUME.sigFee), saving:inrLoss * ASSUME.inrPrevent, who:`Signature fee, ~${Math.round(k.orders * ASSUME.sigShare)} orders`, owner:'Operations'},
+  ].filter(r => r.saving >= 50);
+  rows.forEach(r => { r.net = r.saving - r.monthly; r.payback = r.oneOff ? Math.max(1, Math.ceil(r.oneOff / (r.net / 30))) : 0; });
+  return {rows, net:rows.reduce((a, r) => a + r.net, 0), oneOff:rows.reduce((a, r) => a + r.oneOff, 0)};
+}
+
+// ---- small report charts
+function monthBars(m){ // leakage % of revenue by month, with target line
+  const ms = MONTHS.slice(0, MONTHS.indexOf(m) + 1), vals = ms.map(x => { const k = kpis(x, 'All'); return (k.costOfReturns + k.cbLost) / k.revenue; });
+  const W = 320, H = 170, L = 34, B = 26, T = 14, ih = H - T - B, mx = Math.max(.08, ...vals) * 1.15, bw = (W - L - 10) / ms.length; let g = '';
+  [0, .5, 1].forEach(t => { const y = T + ih - t * ih; g += `<line x1="${L}" x2="${W - 6}" y1="${y}" y2="${y}" stroke="${BR.rule}"/><text x="${L - 5}" y="${y + 3}" font-size="9" fill="${BR.grey}" text-anchor="end">${pct(mx * t, 0)}</text>`; });
+  ms.forEach((x, i) => { const h = vals[i] / mx * ih, xx = L + i * bw + bw * .22;
+    g += `<rect x="${xx}" y="${T + ih - h}" width="${bw * .56}" height="${h}" rx="2" fill="${x === m ? BR.navy : BR.light}"/><text x="${xx + bw * .28}" y="${T + ih - h - 5}" font-size="10" font-weight="700" fill="${BR.ink}" text-anchor="middle">${pct(vals[i])}</text><text x="${xx + bw * .28}" y="${H - 9}" font-size="9.5" fill="${BR.grey}" text-anchor="middle">${mShort(x)}</text>`; });
+  const yt = T + ih - .05 / mx * ih; g += `<line x1="${L}" x2="${W - 6}" y1="${yt}" y2="${yt}" stroke="${BR.gold}" stroke-dasharray="4 3" stroke-width="1.4"/><text x="${L + 4}" y="${yt - 4}" font-size="9" fill="${BR.gold}" font-weight="700">Target 5%</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
+}
+function donut(items, W = 300){
+  const tot = items.reduce((a, x) => a + x.v, 0), cols = [BR.navy, BR.green, BR.gold, BR.navy2, '#8FA3C0', '#B9C7A8', '#D9C48A', '#CBD2DC'];
+  let a0 = -Math.PI / 2, g = ''; const cx = 70, cy = 75, r = 58, ri = 36;
+  items.forEach((x, i) => { const a1 = a0 + x.v / tot * Math.PI * 2, lg = a1 - a0 > Math.PI ? 1 : 0;
+    const p = (a, rr) => `${cx + rr * Math.cos(a)},${cy + rr * Math.sin(a)}`;
+    g += `<path d="M${p(a0, r)} A${r},${r} 0 ${lg} 1 ${p(a1, r)} L${p(a1, ri)} A${ri},${ri} 0 ${lg} 0 ${p(a0, ri)}Z" fill="${cols[i % cols.length]}" stroke="#fff" stroke-width="1.5"/>`; a0 = a1; });
+  g += `<text x="${cx}" y="${cy - 2}" font-size="13" font-weight="700" fill="${BR.ink}" text-anchor="middle">${money(tot / 1000, 1)}k</text><text x="${cx}" y="${cy + 12}" font-size="8.5" fill="${BR.grey}" text-anchor="middle">total cost</text>`;
+  items.slice(0, 8).forEach((x, i) => { const y = 16 + i * 17; g += `<rect x="150" y="${y - 8}" width="9" height="9" rx="2" fill="${cols[i % cols.length]}"/><text x="165" y="${y}" font-size="9.5" fill="${BR.ink}">${esc(x.k)}</text><text x="${W}" y="${y}" font-size="9.5" fill="${BR.grey}" text-anchor="end">${pct(x.v / tot, 0)}</text>`; });
+  return `<svg viewBox="0 0 ${W} 150" width="100%">${g}</svg>`;
+}
+function hbars(items, fmt, color = BR.navy, W = 320){
+  const mx = Math.max(...items.map(x => x.v), 1), rh = 26, H = items.length * rh + 4, L = 120; let g = '';
+  items.forEach((x, i) => { const y = i * rh + 4, w = x.v / mx * (W - L - 60);
+    g += `<text x="0" y="${y + 13}" font-size="9.5" fill="${BR.ink}">${esc(x.k)}</text><rect x="${L}" y="${y + 3}" width="${Math.max(2, w)}" height="14" rx="2" fill="${x.c || color}"/><text x="${L + w + 6}" y="${y + 14}" font-size="9.5" font-weight="700" fill="${BR.ink}">${fmt(x.v)}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
+}
+
+// ---- more report visuals
+function waterfall(m){
+  const dy = D.daily.filter(x => x.date.startsWith(m)), k = kpis(m, 'All'), sum = f => dy.reduce((a, x) => a + x[f], 0);
+  const steps = [['Gross revenue', k.revenue, 'total'], ['Refunds', -k.refundsTotal], ['Cost of goods', -sum('cogs')], ['Shipping', -sum('shipCost')], ['Advertising', -sum('adSpend')], ['Return labels', -k.returns * RET_LABEL], ['Chargebacks', -k.cbLost]];
+  const end = steps.reduce((a, s) => a + s[1], 0); steps.push(['Contribution', end, 'total']);
+  const W = 680, H = 190, L = 46, T = 16, B = 30, ih = H - T - B, mx = k.revenue * 1.08, bw = (W - L - 6) / steps.length; let g = '', run = 0;
+  [0, .5, 1].forEach(t => { const y = T + ih - t * ih; g += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="${BR.rule}"/><text x="${L - 5}" y="${y + 3}" font-size="9" fill="${BR.grey}" text-anchor="end">${money(mx * t / 1000)}k</text>`; });
+  const Y = v => T + ih - v / mx * ih;
+  steps.forEach(([l, v, t], i) => { const x = L + i * bw + bw * .15, w = bw * .7; let y0, y1, c;
+    if (t === 'total'){ y0 = Y(v); y1 = Y(0); c = i ? BR.green : BR.navy; run = v; } else { y0 = Y(run); y1 = Y(run + v); c = l === 'Refunds' || l === 'Return labels' || l === 'Chargebacks' ? BR.gold : '#9AA8BF'; [y0, y1] = [y0, y1]; run += v; }
+    const top = Math.min(y0, y1), h = Math.abs(y1 - y0);
+    g += `<rect x="${x}" y="${top}" width="${w}" height="${Math.max(1, h)}" rx="2" fill="${c}"/><text x="${x + w / 2}" y="${top - 4}" font-size="9" font-weight="700" fill="${BR.ink}" text-anchor="middle">${t === 'total' ? money(v / 1000, 0) + 'k' : '−' + money(-v / 1000, 1) + 'k'}</text><text x="${x + w / 2}" y="${H - 12}" font-size="9" fill="${BR.grey}" text-anchor="middle">${l}</text>`;
+    if (i < steps.length - 1){ const yy = Y(run); g += `<line x1="${x + w}" x2="${x + bw}" y1="${yy}" y2="${yy}" stroke="#9AA8BF" stroke-dasharray="2 2"/>`; } });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
+}
+function heatmap(m){
+  const R = D.returns.filter(r => r.requested.startsWith(m)), reasons = countBy(R, r => r.reason).map(x => x.k), stores = D.stores;
+  const cnt = (s, r) => R.filter(x => x.store === s && x.reason === r).length, mx = Math.max(1, ...stores.flatMap(s => reasons.map(r => cnt(s, r))));
+  const W = 680, L = 130, T = 34, rh = 30, cw = (W - L - 60) / reasons.length; let g = '';
+  reasons.forEach((r, j) => g += `<text x="${L + j * cw + cw / 2}" y="${T - 10}" font-size="9" fill="${BR.grey}" text-anchor="middle">${esc(r)}</text>`);
+  g += `<text x="${W - 28}" y="${T - 10}" font-size="9" font-weight="700" fill="${BR.navy}" text-anchor="middle">Total</text>`;
+  stores.forEach((s, i) => { const y = T + i * rh; g += `<text x="0" y="${y + rh / 2 + 3}" font-size="9.5" fill="${BR.ink}">${esc(s)}</text>`;
+    reasons.forEach((r, j) => { const v = cnt(s, r), t = v / mx, light = t < .45;
+      g += `<rect x="${L + j * cw + 1}" y="${y + 1}" width="${cw - 2}" height="${rh - 2}" rx="3" fill="${BR.navy}" fill-opacity="${(.06 + t * .94).toFixed(2)}"/><text x="${L + j * cw + cw / 2}" y="${y + rh / 2 + 4}" font-size="10" font-weight="700" fill="${light ? BR.ink : '#fff'}" text-anchor="middle">${v || ''}</text>`; });
+    g += `<text x="${W - 28}" y="${y + rh / 2 + 4}" font-size="10" font-weight="700" fill="${BR.navy}" text-anchor="middle">${R.filter(x => x.store === s).length}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${T + stores.length * rh + 4}" width="100%">${g}</svg>`;
+}
+function stacked(m){
+  const ms = MONTHS.slice(0, MONTHS.indexOf(m) + 1), cols = [BR.navy, BR.green, BR.gold];
+  const data = ms.map(x => D.stores.map(s => { const o = D.daily.filter(d => d.date.startsWith(x) && d.store === s).reduce((a, d) => a + d.orders, 0); return D.returns.filter(r => r.requested.startsWith(x) && r.store === s).length; }));
+  const W = 320, H = 170, L = 30, T = 12, B = 40, ih = H - T - B, mx = Math.max(...data.map(d => d.reduce((a, v) => a + v, 0))) * 1.12, bw = (W - L) / ms.length; let g = '';
+  ms.forEach((x, i) => { let acc = 0; const xx = L + i * bw + bw * .25;
+    data[i].forEach((v, j) => { const h = v / mx * ih; g += `<rect x="${xx}" y="${T + ih - (acc + v) / mx * ih}" width="${bw * .5}" height="${h}" fill="${cols[j]}"/>`; acc += v; });
+    g += `<text x="${xx + bw * .25}" y="${T + ih - acc / mx * ih - 4}" font-size="9.5" font-weight="700" fill="${BR.ink}" text-anchor="middle">${acc}</text><text x="${xx + bw * .25}" y="${T + ih + 13}" font-size="9.5" fill="${BR.grey}" text-anchor="middle">${mShort(x)}</text>`; });
+  D.stores.forEach((s, j) => g += `<rect x="${L + j * 96}" y="${H - 12}" width="8" height="8" rx="1" fill="${cols[j]}"/><text x="${L + j * 96 + 12}" y="${H - 4.5}" font-size="8.5" fill="${BR.ink}">${esc(s)}</text>`);
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
+}
+function gauge(v, W = 300){
+  const cx = W / 2, cy = 112, r = 90, mx = .012, a = t => Math.PI * (1 - Math.min(t, mx) / mx);
+  const arc = (t0, t1, c) => { const p = t => `${cx + r * Math.cos(a(t))},${cy - r * Math.sin(a(t))}`; return `<path d="M${p(t0)} A${r},${r} 0 0 1 ${p(t1)}" fill="none" stroke="${c}" stroke-width="18"/>`; };
+  let g = arc(0, .005, BR.green) + arc(.005, .009, BR.gold) + arc(.009, mx, '#B4483E');
+  const na = a(v); g += `<line x1="${cx}" y1="${cy}" x2="${cx + (r - 6) * Math.cos(na)}" y2="${cy - (r - 6) * Math.sin(na)}" stroke="${BR.ink}" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="${BR.ink}"/>`;
+  g += `<text x="${cx}" y="${cy + 26}" font-size="17" font-weight="700" fill="${BR.navy}" text-anchor="middle">${pct(v, 2)}</text>`;
+  [['0%', 0], ['0.5%', .005], ['0.9%', .009], ['1.2%', mx]].forEach(([l, t]) => { const aa = a(t); g += `<text x="${cx + (r + 16) * Math.cos(aa)}" y="${cy - (r + 16) * Math.sin(aa) + 3}" font-size="8.5" fill="${BR.grey}" text-anchor="middle">${l}</text>`; });
+  return `<svg viewBox="0 0 ${W} 150" width="100%">${g}</svg>`;
+}
+function lineChart(m){
+  const ms = MONTHS.slice(0, MONTHS.indexOf(m) + 1), ks = ms.map(x => kpis(x, 'All')), v1 = ks.map(k => k.cbRatio), W = 320, H = 150, L = 38, T = 16, B = 26, ih = H - T - B, mx = .01, step = (W - L - 30) / (ms.length - 1 || 1);
+  let g = ''; [0, .005, .01].forEach(t => { const y = T + ih - t / mx * ih; g += `<line x1="${L}" x2="${W - 10}" y1="${y}" y2="${y}" stroke="${t === .005 ? BR.gold : BR.rule}" ${t === .005 ? 'stroke-dasharray="4 3"' : ''}/><text x="${L - 5}" y="${y + 3}" font-size="9" fill="${BR.grey}" text-anchor="end">${pct(t, 1)}</text>`; });
+  const pts = v1.map((v, i) => [L + 10 + i * step, T + ih - v / mx * ih]);
+  g += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${BR.navy}" stroke-width="2.2"/>` + pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#fff" stroke="${BR.navy}" stroke-width="2"/><text x="${p[0]}" y="${p[1] - 8}" font-size="9.5" font-weight="700" fill="${BR.ink}" text-anchor="middle">${pct(v1[i], 2)}</text><text x="${p[0]}" y="${H - 8}" font-size="9.5" fill="${BR.grey}" text-anchor="middle">${mShort(ms[i])}</text>`).join('');
+  g += `<text x="${W - 10}" y="${T + ih - .005 / mx * ih - 4}" font-size="8.5" fill="${BR.gold}" font-weight="700" text-anchor="end">0.50% ceiling</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
+}
+
+// ---------------- the report: fixed A4 pages
+function vReport(){
+  const m = S.month, k = kpis(m, 'All'), p = prevM(m) ? kpis(prevM(m), 'All') : null;
+  const par = paretoSVG(m, 'product', 12, 680), parR = paretoData(m, 'reason'), bc = bizCase(m), fs = findings(m);
+  const issues = [...new Set(bc.rows.map(r => r.id))].filter(id => RCA[id]);
+  ['fit', 'damage', 'inr'].forEach(id => { if (!issues.includes(id) && RCA[id] && (id !== 'fit' || m === '2025-11')) issues.push(id); });
+  const leak = k.costOfReturns + k.cbLost, vital = par.arr.slice(0, par.cut + 1);
+  const issued = m === '2025-11' ? 'December 3, 2025' : fdate(MONTHS[MONTHS.indexOf(m) + 1] + '-03') + ', 2025';
+  const ch = (key, hib) => { if (!p || p[key] == null || k[key] == null) return '<span class="flat">—</span>'; const d = (k[key] - p[key]) / Math.abs(p[key]); if (Math.abs(d) < .005) return '<span class="flat">flat</span>'; return `<span class="${(d > 0) === !!hib ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d * 100).toFixed(1)}%</span>`; };
+  const kdef = key => KDEF.flatMap(g => g[1]).find(d => d[1] === key);
+  const RAGW = {g:'On track', a:'Watch', r:'Off target'};
+  const all = MONTHS.slice(0, MONTHS.indexOf(m) + 1).map(x => kpis(x, 'All'));
+  let red = 0, amber = 0, green = 0;
+  const srows = KDEF.map(([grp, defs]) => `<tr class="grp"><td colspan="6">${grp}</td></tr>` + defs.map(([l, key, fmt, tg, test, hib]) => { const v = k[key], rag = test ? test(v) : null; if (rag === 'r') red++; if (rag === 'a') amber++; if (rag === 'g') green++;
+    return `<tr><td>${l}</td><td class="n"><b>${fmt(v)}</b></td><td class="n">${p ? fmt(p[key]) : '—'}</td><td class="n">${ch(key, hib)}</td><td class="n mut">${tg || '—'}</td><td class="n">${rag && rag !== 'n' ? `<span class="rag ${rag}">${RAGW[rag]}</span>` : ''}</td></tr>`; }).join('')).join('');
+  const HEAD = [['revenue', 'Gross revenue'], ['contribution', 'Contribution margin'], ['returnRate', 'Return rate'], ['refundRate', 'Refund rate'], ['cbRatio', 'Chargeback ratio'], ['onTime', 'On-time shipment']];
+  const kcard = ([key, label]) => { const d = kdef(key), v = k[key], rag = d[4] ? d[4](v) : null;
+    return `<div class="kc"><div class="kl">${label}${rag ? `<span class="dot ${rag}"></span>` : ''}</div><div class="kv">${d[2](v)}</div><div class="kd">${ch(key, d[5])} <span class="flat">vs ${p ? mShort(prevM(m)) : 'prior'}</span></div><div class="kt">${d[3] ? 'Target ' + d[3] : '&nbsp;'}</div>${spark(all.map(x => x[key]), d[5]).replace(/#c7d4f5/g, BR.light).replace(/#3557c8/g, BR.navy)}</div>`; };
+  const pages = [];
+  const page = (title, no, sub, body) => pages.push({title, no, sub, body});
+
+  // 2. executive summary
+  page('Executive summary', '01', `${mName(m)} at a glance`, `
+    <div class="kgrid">${HEAD.map(kcard).join('')}</div>
+    <div class="cols">
+      <div class="col"><h5>Key messages</h5><ol class="km">
+        <li><b>Growth is strong.</b> Revenue reached ${money(k.revenue)} from ${num(k.orders)} orders${p ? `, up ${pct(k.revenue / p.revenue - 1, 0)} on ${mShort(prevM(m))}, led by the Black Friday weekend` : ''}.</li>
+        <li><b>Leakage is above target.</b> ${money(leak)} (${pct(leak / k.revenue)} of revenue) was lost to returns, refunds and chargebacks, against a 5% target.</li>
+        <li><b>The causes are concentrated.</b> ${par.cut + 1} of ${par.arr.length} products drive 80% of the cost; one jacket alone accounts for ${pct(vital[0].share, 0)}.</li>
+        <li><b>The fixes pay back quickly.</b> ${bc.rows.length} actions would recover about ${money(bc.net)} a month (${money(bc.net * 12)} a year) for ${money(bc.oneOff)} one-off.</li>
+      </ol></div>
+      <div class="col"><h5>Cost of returns, refunds and chargebacks, % of revenue</h5>${monthBars(m)}</div>
+    </div>
+    <div class="decision"><div><div class="dk">Decision requested</div><div class="dv">Approve the ${bc.rows.length} corrective actions in section 05.</div></div><div class="dnum"><b>${money(bc.net)}</b><span>net saving per month</span></div><div class="dnum"><b>${money(bc.oneOff)}</b><span>one-off investment</span></div></div>
+    <h5 style="margin-top:14px">From gross revenue to contribution (waterfall)</h5>${waterfall(m)}`);
+
+  // 3. scorecard
+  page('KPI scorecard', '02', `${red + amber + green} targeted KPIs: <span class="rag g">On track</span> ${green} &nbsp;<span class="rag a">Watch</span> ${amber} &nbsp;<span class="rag r">Off target</span> ${red}`, `
+    <table class="rt sc"><thead><tr><th>KPI</th><th class="n">${mShort(m)}</th><th class="n">${p ? mShort(prevM(m)) : 'Prior'}</th><th class="n">Change</th><th class="n">Target</th><th class="n">Status</th></tr></thead><tbody>${srows}</tbody></table>`);
+
+  // 4. trend + pareto
+  page('Where the money goes', '03', 'Pareto analysis of the cost of returns and refunds', `
+    <h5>Weekly revenue and return rate</h5>
+    <div class="fig">${rebrand(trendSVG(680))}</div>
+    <div class="legend2"><span><i style="background:${BR.navy}"></i>Revenue, ${mName(m)}</span><span><i style="background:${BR.light}"></i>Revenue, earlier weeks</span><span><i style="background:${BR.gold};height:3px"></i>Return rate</span></div>
+    <h5 style="margin-top:14px">Cost by product, ranked (Pareto)</h5>
+    <div class="fig">${rebrand(par.svg)}</div>
+    <div class="insight"><b>80/20 finding.</b> ${par.cut + 1} of ${par.arr.length} products (${pct((par.cut + 1) / par.arr.length, 0)}) account for 80% of the ${money(par.tot)} cost. The top three are ${vital.slice(0, 3).map(x => `${esc(x.k)} (${pct(x.share, 0)})`).join(', ')}.</div>`);
+
+  // 5. reasons + RCA 1
+  const a1 = RCA[issues[0]];
+  page('Root cause analysis', '04', 'Why the costs are rising: 5 Whys and cause mapping', `
+    <div class="cols"><div class="col"><h5>Cost by reason</h5>${donut(parR.arr.map(x => ({k:x.k, v:x.v})))}</div>
+    <div class="col"><h5>Issues analysed</h5><table class="rt"><thead><tr><th>Issue</th><th class="n">Cases</th></tr></thead><tbody>${issues.map(id => `<tr><td>${RCA[id].title}</td><td class="n">${{fit:k.R.filter(r => r.product === 'Ridgeline Rain Shell' && r.reason === "Doesn't fit").length, damage:k.R.filter(r => r.reason === 'Damaged in transit').length, inr:k.C.filter(c => c.reason === 'Item not received').length}[id]}</td></tr>`).join('')}</tbody></table></div></div>
+    ${rcaBlock(a1, k, '4.1', true)}`);
+  page('Root cause analysis (continued)', '04', 'Packaging damage and delivery disputes', issues.slice(1, 3).map((id, i) => rcaBlock(RCA[id], k, `4.${i + 2}`, false)).join('') + `<h5 style="margin-top:14px">Returns by store and reason (heatmap, ${mName(m)})</h5>${heatmap(m)}<div class="cols"><div class="col"><h5>Returns by store, by month</h5>${stacked(m)}</div><div class="col"><h5>Reading the data</h5><p class="small">Fit returns sit almost entirely with Trailhead Outdoors (the rain shell). Damage spreads across all three stores because the ceramics come from one supplier. Fixing the supplier's packaging helps every store at once.</p></div></div>`);
+
+  // 7. recommendations
+  page('Recommendations and business case', '05', 'What each fix costs and what it returns', `
+    <table class="rt bc"><thead><tr><th>#</th><th>Recommendation</th><th>Owner</th><th>Cost</th><th class="n">Net saving / month</th><th class="n">Payback</th></tr></thead><tbody>
+    ${bc.rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${r.fix}</b><div class="sub">${r.base} this month</div></td><td>${r.owner}</td><td>${r.oneOff ? money(r.oneOff) + ' once' : r.monthly ? money(r.monthly) + '/mo' : '$0'}<div class="sub">${r.who}</div></td><td class="n"><b>${money(r.net)}</b></td><td class="n">${r.payback ? r.payback + ' days' : r.monthly ? 'Month 1' : 'Immediate'}</td></tr>`).join('')}
+    <tr class="tot"><td></td><td>Total</td><td></td><td>${money(bc.oneOff)} once</td><td class="n">${money(bc.net)}</td><td class="n">${money(bc.net * 12)}/yr</td></tr></tbody></table>
+    <div class="cols"><div class="col"><h5>Net monthly saving by recommendation</h5>${hbars(bc.rows.map((r, i) => ({k:`${i + 1}. ${r.short}`, v:r.net, c:[BR.navy, BR.green, BR.navy2, BR.gold][i]})), v => money(v))}</div>
+    <div class="col"><h5>Note on recommendation ${bc.rows.findIndex(r => r.id === 'inr') + 1 || ''}</h5><p class="small">${bc.rows.some(r => r.id === 'inr') ? `It saves the least, but keeps the chargeback ratio (${pct(k.cbRatio, 2)}) below our 0.50% ceiling. Above the card networks' limits, processors add fees and can suspend card payments.` : ''}</p></div></div>
+    <h5 style="margin-top:12px">Implementation plan</h5>
+    <table class="rt"><thead><tr><th>#</th><th>Step</th><th>Owner</th><th>Due</th><th>Success measure</th></tr></thead><tbody>${issues.flatMap(id => RCA[id].actions).map((a, i) => `<tr><td>${i + 1}</td><td>${a[0]}</td><td>${a[1]}</td><td class="nw">${fdate(a[2])}${a[2].startsWith('2026') ? ', 2026' : ''}</td><td>${a[3]}</td></tr>`).join('')}</tbody></table>`);
+
+  // 8. chargebacks + appendix
+  const cbR = countBy(k.C, c => c.reason);
+  page('Chargebacks and risk', '06', 'Card disputes, outcomes and exposure', `
+    <div class="kgrid k4">${[['Disputes opened', num(k.cbCount)], ['Chargeback ratio', pct(k.cbRatio, 2)], ['Win rate (90 days)', k.cbWin == null ? '—' : pct(k.cbWin, 0)], ['Lost incl. fees', money(k.cbLost)]].map(([l, v]) => `<div class="kc"><div class="kl">${l}</div><div class="kv">${v}</div></div>`).join('')}</div>
+    <div class="cols"><div class="col"><h5>Disputes by reason</h5>${hbars(cbR.map(x => ({k:x.k, v:x.v})), v => v, BR.navy)}</div>
+    <div class="col"><h5>Detail</h5><table class="rt"><thead><tr><th>Reason</th><th class="n">Amount</th><th class="n">Signed for</th></tr></thead><tbody>${cbR.map(x => { const cs = k.C.filter(c => c.reason === x.k); return `<tr><td>${esc(x.k)}</td><td class="n">${money(cs.reduce((a, c) => a + c.amount, 0))}</td><td class="n">${cs.filter(c => evOf(c).signature).length} of ${cs.length}</td></tr>`; }).join('')}</tbody></table></div></div>
+    <div class="cols"><div class="col"><h5>Chargeback ratio vs card-network limits</h5>${gauge(k.cbRatio)}<div class="legend2" style="justify-content:center"><span><i style="background:${BR.green}"></i>Below ceiling</span><span><i style="background:${BR.gold}"></i>Monitoring risk</span><span><i style="background:#B4483E"></i>Penalty zone</span></div></div><div class="col"><h5>Chargeback ratio by month</h5>${lineChart(m)}</div></div>
+    <h5 style="margin-top:12px">Appendix: definitions and assumptions</h5>
+    <ul class="small defs">
+      <li><b>Return rate</b>: return requests ÷ orders. <b>Refund rate</b>: refunds paid ÷ gross revenue. <b>Cost of returns</b>: refunds paid plus a $${RET_LABEL.toFixed(2)} label per return.</li>
+      <li><b>Contribution margin</b>: revenue less refunds, cost of goods, shipping, advertising, chargeback losses and return labels.</li>
+      <li><b>Chargeback ratio</b>: card disputes ÷ orders; internal ceiling 0.50%, below card-network monitoring limits.</li>
+      <li><b>Savings</b> use ${mName(m)} volumes (including Black Friday), so a typical month saves less. Assumed: size-chart fix prevents ${ASSUME.fitPrevent * 100}% of that product's fit returns; packaging prevents ${ASSUME.dmgPrevent * 100}% of damage; ${ASSUME.claimSuccess * 100}% of supplier claims are paid; delivery proof halves "not received" losses; ${ASSUME.sigShare * 100}% of orders exceed $300 at $${ASSUME.sigFee.toFixed(2)} per signature.</li>
+      <li>Sources: store order exports, returns log, refund log, payment processor dispute report, helpdesk CSAT. Data as of ${fdate(TODAY)}, 2025.</li>
+    </ul>
+    <div class="sig"><div><span>Prepared by</span>Rona Shella Cacao, Operations</div><div><span>Approved</span>Elena Marsh, Chief Executive Officer</div></div>`);
+
+  const N = pages.length + 1;
+  const toc = pages.filter((x, i, a) => a.findIndex(y => y.no === x.no) === i).map(x => `<li><span>${x.no}</span>${x.title}<em>${pages.findIndex(y => y.no === x.no) + 2}</em></li>`).join('');
+  let h = header('Monthly report', 'Report to the CEO · fixed A4 pages, ready to print', true).replace('<div class="ctrls">', `<div class="ctrls">${m === '2025-11' ? '<a class="btn pri" style="text-decoration:none" href="Northfield-Monthly-Operations-Report-Nov-2025.pdf" download>Download PDF</a>' : ''}<button class="btn" onclick="window.print()">Print</button>`);
+  h += `<div class="pages">
+  <section class="pg cover">
+    <div class="cv-top">
+      <div class="cv-lines"></div>
+      ${WORDMARK(true)}
+      <div class="cv-kick">Monthly Operations Report</div>
+      <div class="cv-title">Returns, Refunds<br>&amp; Chargebacks</div>
+      <div class="cv-period">${mName(m)}</div>
+    </div>
+    <div class="cv-bar"><i style="background:${BR.green}"></i><i style="background:${BR.gold}"></i></div>
+    <div class="cv-body">
+      <div class="cv-stats">${[['Gross revenue', money(k.revenue)], ['Lost to returns, refunds & chargebacks', money(leak)], ['Recoverable per month', money(bc.net)]].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="cv-grid">
+        <table class="cv-info"><tr><th>Prepared for</th><td>Elena Marsh, Chief Executive Officer</td></tr><tr><th>Prepared by</th><td>Rona Shella Cacao, Operations</td></tr><tr><th>Scope</th><td>Rosewood Home · Trailhead Outdoors · Petal &amp; Pine</td></tr><tr><th>Reporting period</th><td>${mName(m)}</td></tr><tr><th>Date issued</th><td>${issued}</td></tr><tr><th>Classification</th><td>Confidential · internal use</td></tr></table>
+        <div class="toc"><h5>Contents</h5><ol>${toc}</ol></div>
+      </div>
+    </div>
+    <div class="cv-foot">Northfield Collective · Portfolio sample prepared on invented data</div>
+  </section>
+  ${pages.map((x, i) => `<section class="pg">
+    <header class="ph">${WORDMARK()}<div class="ph-r">Monthly Operations Report<br><b>${mName(m)}</b></div></header>
+    <div class="pt"><span class="pno">${x.no}</span><div><h3>${x.title}</h3><div class="psub">${x.sub}</div></div></div>
+    <div class="pb2">${x.body}</div>
+    <footer class="pf"><span>Confidential · Internal use only</span><span>Northfield Collective · Returns, Refunds &amp; Chargebacks</span><span>Page ${i + 2} of ${N}</span></footer>
+  </section>`).join('')}
+  </div>`;
+  return h;
+}
+function rcaBlock(a, k, no, withFish){
+  return `<div class="rca"><div class="rca-h"><span>${no}</span>${a.title}</div>
+    <div class="rca-p"><b>Problem.</b> ${a.problem(k)}</div>
+    <div class="chain">${a.whys.map((w, i) => `<div class="w"><em>Why ${i + 1}</em>${w}</div>`).join('')}<div class="w root"><em>Root cause</em>${a.root}</div></div>
+    ${withFish ? `<div class="fig fish">${rebrand(fishbone(a))}</div>` : ''}</div>`;
+}
+function fishbone(a){
+  const W = 760, H = 300, cats = Object.entries(a.fish), mid = H / 2, x0 = 30, x1 = 610;
+  let g = `<line x1="${x0}" y1="${mid}" x2="${x1}" y2="${mid}" stroke="#111827" stroke-width="2.2"/><polygon points="${x1},${mid - 6} ${x1 + 12},${mid} ${x1},${mid + 6}" fill="#111827"/>`;
+  g += `<rect x="${x1 + 16}" y="${mid - 34}" width="${W - x1 - 18}" height="68" rx="6" fill="#fcebea" stroke="#c23b31"/><foreignObject x="${x1 + 20}" y="${mid - 30}" width="${W - x1 - 26}" height="60"><div xmlns="http://www.w3.org/1999/xhtml" style="font:600 11.5px Inter,sans-serif;color:#c23b31;display:flex;align-items:center;height:60px;line-height:1.3">${esc(a.title)}</div></foreignObject>`;
+  cats.forEach(([cat, causes], i) => { const top = i % 2 === 0, col = Math.floor(i / 2), bx = 90 + col * 185, by = top ? 26 : H - 26, ex = bx + 70;
+    g += `<line x1="${bx}" y1="${by}" x2="${ex}" y2="${mid}" stroke="#6b7280" stroke-width="1.4"/><text x="${bx}" y="${top ? by - 8 : by + 16}" font-size="11.5" font-weight="700" fill="#1e3361" text-anchor="middle">${cat}</text>`;
+    causes.forEach((c, j) => { const t = (j + 1) / (causes.length + 1), cx = bx + (ex - bx) * t, cy = by + (mid - by) * t;
+      g += `<line x1="${cx}" y1="${cy}" x2="${cx + 12}" y2="${cy}" stroke="#c7d4f5" stroke-width="1.2"/><text x="${cx + 15}" y="${cy + 3.5}" font-size="10" fill="#374151">${esc(c)}</text>`; }); });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
+}
+
+// ---------------- render + events
+function render(){
+  document.querySelectorAll('.nav').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+  const nRet = D.returns.filter(r => ['Requested', 'Received'].includes(retStatus(r))).length, nCb = D.chargebacks.filter(c => cbStatus(c) === 'Needs response').length;
+  $('#b-returns').textContent = nRet || ''; $('#b-returns').style.display = nRet ? '' : 'none';
+  $('#b-cb').textContent = nCb || ''; $('#b-cb').style.display = nCb ? '' : 'none';
+  const st = $('.rows')?.scrollTop;
+  $('#main').innerHTML = {overview:vOverview, report:vReport, returns:vReturns, refunds:vRefunds, chargebacks:vChargebacks}[S.tab]();
+  if (st && $('.rows')) $('.rows').scrollTop = st;
+  const mS = $('#mSel'), sS = $('#sSel');
+  if (mS) mS.onchange = e => { S.month = e.target.value; render(); };
+  if (sS) sS.onchange = e => { S.store = e.target.value; render(); };
+  const qq = $('#qq'); if (qq){ qq.oninput = e => { S.q[S.tab === 'returns' ? 'ret' : 'ref'] = e.target.value; render(); const n = $('#qq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }; }
+  history.replaceState(null, '', '#' + S.tab);
+}
+const qk = () => ({returns:'ret', refunds:'ref', chargebacks:'cb'}[S.tab]);
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,[data-go]'); if (!t) return;
+  if (t.dataset.tab){ S.tab = t.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  if (t.dataset.go){ S.tab = t.dataset.go; render(); window.scrollTo(0, 0); return; }
+  if (t.dataset.pb){ S.paretoBy = t.dataset.pb; render(); return; }
+  if (t.dataset.f){ S.f[qk()] = t.dataset.f; render(); return; }
+  if (t.dataset.id){ S.sel[qk()] = t.dataset.id; render(); return; }
+  if (t.hasAttribute('data-copy')){ navigator.clipboard?.writeText(t.previousElementSibling.textContent); toast('Copied to clipboard'); return; }
+  if (t.dataset.ret){ saved.ret[S.sel.ret] = t.dataset.ret; persist(); toast(`${S.sel.ret} → ${t.dataset.ret}`); render(); return; }
+  if (t.dataset.claim){ saved.ref[t.dataset.claim] = 'claimed'; persist(); toast('Claim filed with supplier'); render(); return; }
+  if (t.dataset.cb){ saved.cb[S.sel.cb] = t.dataset.cb; persist(); toast(t.dataset.cb === 'Submitted' ? 'Evidence submitted' : 'Dispute accepted'); render(); return; }
+  if (t.id === 'reset'){ localStorage.removeItem(KEY); saved = {ret:{}, ref:{}, cb:{}, ev:{}}; S.sel = {}; S.f = {}; S.q = {}; toast('Demo reset'); render(); }
+});
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.dataset.ev) return;
+  (saved.ev[S.sel.cb] ||= {})[el.dataset.ev] = el.checked; persist(); render();
+});
+const h0 = location.hash.slice(1); if (['overview', 'report', 'returns', 'refunds', 'chargebacks'].includes(h0)) S.tab = h0;
+render();
+</script>
+</body>
